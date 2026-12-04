@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Mma.Core</PackageId>
+    <Nullable>disable</Nullable>
+    <Description>Shared domain entities, constants, enums, DTOs, and FluentValidation validators for MMA solutions.</Description>
+    <PackageTags>mma;core;domain;entities;models;validation</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mma.Common\Mma.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Stores" />
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+</Project>

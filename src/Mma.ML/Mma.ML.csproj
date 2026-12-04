@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Mma.ML</PackageId>
+    <Description>ML.NET text processing and n-gram helper utilities for MMA solutions.</Description>
+    <PackageTags>mma;ml;mlnet;nlp;ngrams</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mma.Common\Mma.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Mma.Services</PackageId>
+    <Description>Core application services (Identity, RBAC, Permissions, JWE Tokens, Notifications, Localization) for MMA solutions.</Description>
+    <PackageTags>mma;services;identity;rbac;notifications;localization</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mma.Caching\Mma.Caching.csproj" />
+    <ProjectReference Include="..\Mma.Email\Mma.Email.csproj" />
+    <ProjectReference Include="..\Mma.EntityFramework\Mma.EntityFramework.csproj" />
+    <ProjectReference Include="..\Mma.RestClient\Mma.RestClient.csproj" />
+    <ProjectReference Include="..\Mma.Sms\Mma.Sms.csproj" />
+    <ProjectReference Include="..\Mma.Storage.Minio\Mma.Storage.Minio.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.WebUtilities" />
+    <PackageReference Include="Polly" />
+    <PackageReference Include="RabbitMQ.Client" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="System.Linq.Dynamic.Core" />
+  </ItemGroup>
+</Project>

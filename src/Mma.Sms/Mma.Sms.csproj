@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Mma.Sms</PackageId>
+    <Description>ISmsService abstraction with SMS and WhatsApp sender implementations for MMA solutions.</Description>
+    <PackageTags>mma;sms;whatsapp;messaging</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mma.Common\Mma.Common.csproj" />
+    <ProjectReference Include="..\Mma.RestClient\Mma.RestClient.csproj" />
+  </ItemGroup>
+</Project>

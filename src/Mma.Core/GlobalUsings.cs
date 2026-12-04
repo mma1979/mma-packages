@@ -1,0 +1,47 @@
+global using FluentValidation;
+global using ValidationResult = FluentValidation.Results.ValidationResult;
+global using Newtonsoft.Json;
+
+global using Microsoft.AspNetCore.Http;
+global using Microsoft.AspNetCore.Identity;
+
+global using Mma.Common;
+global using Mma.Common.Extensions;
+global using Mma.Common.Helpers;
+global using Mma.Common.Infrastructure;
+global using Mma.Common.Models;
+global using Mma.Core;
+global using Mma.Core.Consts;
+global using Mma.Core.Database.Identity;
+global using Mma.Core.Database.Localization;
+global using Mma.Core.Database.LogTables;
+global using Mma.Core.Database.Notifications;
+global using Mma.Core.Database.Tables;
+global using Mma.Core.Database.Views;
+global using Mma.Core.Enums;
+global using Mma.Core.Models;
+global using Mma.Core.Models.Account;
+global using Mma.Core.Models.Attachment;
+global using Mma.Core.Models.Identity.AppAccessControlEntry;
+global using Mma.Core.Models.Identity.AppFeature;
+global using Mma.Core.Models.Identity.AppFeatureFlag;
+global using Mma.Core.Models.Identity.AppRefreshToken;
+global using Mma.Core.Models.Identity.AppResource;
+global using Mma.Core.Models.Identity.AppRole;
+global using Mma.Core.Models.Identity.AppRoleClaim;
+global using Mma.Core.Models.Identity.AppUser;
+global using Mma.Core.Models.Identity.AppUserClaim;
+global using Mma.Core.Models.Identity.AppUserLogin;
+global using Mma.Core.Models.Identity.AppUserRole;
+global using Mma.Core.Models.Identity.AppUserToken;
+global using Mma.Core.Models.Localization.Language;
+global using Mma.Core.Models.Localization.Resource;
+global using Mma.Core.Models.LogTables;
+global using Mma.Core.Models.Notifications;
+global using Mma.Core.Models.SysSetting;
+global using Mma.Core.Validations;
+
+global using System.ComponentModel.DataAnnotations;
+global using System.ComponentModel.DataAnnotations.Schema;
+global using System.Security.Claims;
+global using System.Text.Json.Serialization;

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Mma.Mapping.AutoMapper</PackageId>
+    <Description>AutoMapper implementation of IObjectMapper and pre-configured mapping profiles for Mma.Core entities and models.</Description>
+    <PackageTags>mma;mapping;automapper</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mma.Core\Mma.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AutoMapper" />
+  </ItemGroup>
+</Project>

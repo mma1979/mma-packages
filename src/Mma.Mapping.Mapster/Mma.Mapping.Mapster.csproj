@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Mma.Mapping.Mapster</PackageId>
+    <Description>Mapster implementation of IObjectMapper and pre-configured IRegister mappings for Mma.Core entities and models.</Description>
+    <PackageTags>mma;mapping;mapster</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mma.Core\Mma.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Mapster" />
+  </ItemGroup>
+</Project>

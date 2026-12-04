@@ -1,0 +1,44 @@
+global using Microsoft.AspNetCore.Http;
+global using Microsoft.AspNetCore.Identity;
+global using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+global using Microsoft.Data.SqlClient;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.EntityFrameworkCore.ChangeTracking;
+global using Microsoft.EntityFrameworkCore.Diagnostics;
+global using Microsoft.EntityFrameworkCore.Metadata.Builders;
+global using Microsoft.EntityFrameworkCore.Query;
+global using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+global using Microsoft.EntityFrameworkCore.ValueGeneration;
+global using Microsoft.Extensions.DependencyInjection;
+
+global using Mma.Common;
+global using Mma.Common.Extensions;
+global using Mma.Common.Helpers;
+global using Mma.Common.Infrastructure;
+global using Mma.Common.Models;
+global using Mma.Core;
+global using Mma.Core.Consts;
+global using Mma.Core.Database.Identity;
+global using Mma.Core.Database.Localization;
+global using Mma.Core.Database.LogTables;
+global using Mma.Core.Database.Notifications;
+global using Mma.Core.Database.Tables;
+global using Mma.Core.Database.Views;
+global using Mma.Core.Enums;
+global using Mma.Core.Models.Account;
+global using Mma.EntityFramework.EntityConfigurations.ApplicationDb;
+global using Mma.EntityFramework.EntityConfigurations.AuthenticationDb;
+global using Mma.EntityFramework.Extensions;
+global using Mma.EntityFramework.Infrastructure;
+global using Mma.EntityFramework.Infrastructure.Interceptors;
+global using Mma.EntityFramework.Infrastructure.ValueConverters;
+global using Mma.EntityFramework.Infrastructure.ValueGenerator;
+
+global using Newtonsoft.Json;
+global using Newtonsoft.Json.Linq;
+global using Serilog;
+
+global using System.Data;
+global using System.Linq.Expressions;
+global using System.Security.Claims;
+global using System.Text.Json;

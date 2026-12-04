@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Mma.Common\Mma.Common.csproj" />
+    <ProjectReference Include="..\..\src\Mma.Core\Mma.Core.csproj" />
+    <ProjectReference Include="..\..\src\Mma.EntityFramework\Mma.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\src\Mma.Mapping.AutoMapper\Mma.Mapping.AutoMapper.csproj" />
+    <ProjectReference Include="..\..\src\Mma.Mapping.Mapster\Mma.Mapping.Mapster.csproj" />
+  </ItemGroup>
+</Project>

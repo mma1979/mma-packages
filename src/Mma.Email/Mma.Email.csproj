@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Mma.Email</PackageId>
+    <Description>IEmailService abstraction with SMTP (FluentEmail) and Resend implementations for MMA solutions.</Description>
+    <PackageTags>mma;email;smtp;resend;fluentemail</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mma.Common\Mma.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentEmail.Core" />
+    <PackageReference Include="FluentEmail.Razor" />
+    <PackageReference Include="FluentEmail.Smtp" />
+    <PackageReference Include="Microsoft.AspNetCore.WebUtilities" />
+    <PackageReference Include="Polly" />
+    <PackageReference Include="Resend" />
+    <PackageReference Include="Resend.FluentEmail" />
+  </ItemGroup>
+</Project>

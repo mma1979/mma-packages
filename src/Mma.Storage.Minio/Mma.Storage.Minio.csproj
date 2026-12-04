@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Mma.Storage.Minio</PackageId>
+    <Description>MinIO object storage and attachment management services for MMA solutions.</Description>
+    <PackageTags>mma;storage;minio;attachments;files</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mma.EntityFramework\Mma.EntityFramework.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Minio" />
+  </ItemGroup>
+</Project>
