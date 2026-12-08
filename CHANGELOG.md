@@ -2,7 +2,7 @@
 
 All notable changes to `my-packages` (`Mma.*`) are documented in this file.
 
-## [Unreleased]
+## [10.1.0] - 2026-12-08
 
 ### Security & Fixes
 - `Mma.Common`: Upgraded `EncryptionHelper` to authenticated `AesGcm` (`v2:` prefix) with PBKDF2-SHA256, random 96-bit nonces, and cached configuration (preserving legacy `v1` decryption fallback).
