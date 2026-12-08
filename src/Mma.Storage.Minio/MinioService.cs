@@ -5,6 +5,11 @@ namespace Mma.Storage.Minio;
 
 public class MinioService
 {
+    private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "jpg", "jpeg", "png", "gif", "webp"
+    };
+
     private readonly ApplicationDbContext _dbContext;
     private readonly AuthenticationDbContext _authContext;
     private readonly ILogger<MinioService> _logger;
@@ -17,6 +22,8 @@ public class MinioService
     {
         _dbContext = dbContext;
         _configuration = configuration;
+        _logger = logger;
+        _authContext = authContext;
 
         var minioConfig = configuration.GetSection("MinioSettings");
         _bucketName = minioConfig["BucketName"]!;
@@ -26,10 +33,6 @@ public class MinioService
             .WithCredentials(minioConfig["AccessKey"], minioConfig["SecretKey"])
             .WithSSL(minioConfig.GetValue<bool>("UseSSL"))
             .Build();
-
-        EnsureBucketExists().Wait();
-        _logger = logger;
-        _authContext = authContext;
     }
 
     public MinioService SetBucketName(string bucketName)
@@ -51,9 +54,15 @@ public class MinioService
 
     public async Task<FileMetadataResponse> UploadProfileImage(Guid userId, UploadFileRequest request)
     {
+        await EnsureBucketExists();
 
-        var fileExt = Path.GetExtension(request.File.FileName).TrimStart('.');
-        var objectName = $"{userId}.{fileExt}";
+        var fileExt = Path.GetExtension(Path.GetFileName(request.File.FileName)).TrimStart('.');
+        if (string.IsNullOrWhiteSpace(fileExt) || !AllowedImageExtensions.Contains(fileExt))
+        {
+            throw new InvalidOperationException($"Image extension '{fileExt}' is not allowed.");
+        }
+
+        var objectName = $"{userId}.{fileExt.ToLowerInvariant()}";
 
         using var stream = request.File.OpenReadStream();
 

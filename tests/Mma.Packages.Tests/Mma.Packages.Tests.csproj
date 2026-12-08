@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Mma.Caching\Mma.Caching.csproj" />
     <ProjectReference Include="..\..\src\Mma.Common\Mma.Common.csproj" />
     <ProjectReference Include="..\..\src\Mma.Core\Mma.Core.csproj" />
     <ProjectReference Include="..\..\src\Mma.EntityFramework\Mma.EntityFramework.csproj" />

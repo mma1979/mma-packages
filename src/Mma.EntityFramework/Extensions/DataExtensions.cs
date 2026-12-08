@@ -2,21 +2,37 @@ namespace Mma.EntityFramework.Extensions
 {
     public static class DataExtensions
     {
-        public static bool ExecuteStoredProcedure(this DbContext context, string query, object parameter = null)
+        public static bool ExecuteStoredProcedure(this DbContext context, string query, object? parameter = null)
         {
-            using var connection = (SqlConnection)context.Database.GetDbConnection();
-            using var command = new SqlCommand(query, connection);
-            var parameters = parameter.GetType().GetProperties()
-                .Select(p => new SqlParameter($"@{p.Name}", p.GetValue(parameter)))
-                .ToArray();
-            command.Parameters.AddRange(parameters);
-            command.CommandType = CommandType.StoredProcedure;
-            if (connection.State != ConnectionState.Open)
+            var connection = (SqlConnection)context.Database.GetDbConnection();
+            var shouldClose = connection.State != ConnectionState.Open;
+
+            using var command = new SqlCommand(query, connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            if (parameter is not null)
+            {
+                var parameters = parameter.GetType().GetProperties()
+                    .Select(p => new SqlParameter($"@{p.Name}", p.GetValue(parameter) ?? DBNull.Value))
+                    .ToArray();
+                command.Parameters.AddRange(parameters);
+            }
+
+            if (shouldClose)
                 connection.Open();
 
-            var effected = command.ExecuteNonQuery();
-            connection.Close();
-            return effected > 0;
+            try
+            {
+                var effected = command.ExecuteNonQuery();
+                return effected > 0;
+            }
+            finally
+            {
+                if (shouldClose && connection.State == ConnectionState.Open)
+                    connection.Close();
+            }
         }
     }
 }

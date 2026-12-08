@@ -11,55 +11,35 @@ public class SoftDeleteInterceptor : SaveChangesInterceptor, IInterceptor
 
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
-        if (eventData.Context is null)
-            return new ValueTask<InterceptionResult<int>>(result);
-
-        foreach (var entry in eventData.Context.ChangeTracker.Entries().Where(x => x.State != EntityState.Unchanged))
-        {
-            switch (entry)
-            {
-                case { State: EntityState.Deleted, Entity: IAuditEntity delete }:
-                    entry.State = EntityState.Modified;
-                    delete.IsDeleted = true;
-                    delete.DeletedDate = DateTime.UtcNow;
-                    delete.DeletedBy = _currentUserService.GetCurrentUser();
-                    break;
-                case { State: EntityState.Modified, Entity: IAuditEntity { IsDeleted: true } update }:
-                    update.IsDeleted = false;
-                    update.DeletedDate = null;
-                    update.ModifiedDate = DateTime.UtcNow;
-                    update.ModifiedBy = _currentUserService.GetCurrentUser();
-                    break;
-            }
-        }
-
+        ApplySoftDelete(eventData.Context);
         return new ValueTask<InterceptionResult<int>>(result);
     }
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
-        if (eventData.Context is null)
-            return result;
+        ApplySoftDelete(eventData.Context);
+        return result;
+    }
 
-        foreach (var entry in eventData.Context.ChangeTracker.Entries().Where(x => x.State != EntityState.Unchanged))
+    private void ApplySoftDelete(DbContext? context)
+    {
+        if (context is null)
+            return;
+
+        var now = DateTime.UtcNow;
+        var currentUser = _currentUserService.GetCurrentUser();
+
+        foreach (var entry in context.ChangeTracker.Entries().Where(x => x.State == EntityState.Deleted))
         {
-            switch (entry)
+            if (entry.Entity is IAuditEntity delete)
             {
-                case { State: EntityState.Deleted, Entity: IAuditEntity delete }:
-                    entry.State = EntityState.Modified;
-                    delete.IsDeleted = true;
-                    delete.DeletedDate = DateTime.UtcNow;
-                    delete.DeletedBy = _currentUserService.GetCurrentUser();
-                    break;
-                case { State: EntityState.Modified, Entity: IAuditEntity { IsDeleted: true } update }:
-                    update.IsDeleted = false;
-                    update.DeletedDate = null;
-                    update.ModifiedBy = _currentUserService.GetCurrentUser();
-                    break;
+                entry.State = EntityState.Modified;
+                delete.IsDeleted = true;
+                delete.DeletedDate = now;
+                delete.DeletedBy = currentUser;
+                delete.ModifiedDate = now;
+                delete.ModifiedBy = currentUser;
             }
         }
-
-        return result;
-
     }
 }

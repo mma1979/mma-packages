@@ -32,9 +32,7 @@ namespace Mma.Caching
 
         public T Set<T>(string key, T value, TimeSpan expiration)
         {
-
-            _cache.Set(key, value);
-
+            _cache.Set(key, value, expiration);
             return value;
         }
 
@@ -61,15 +59,18 @@ namespace Mma.Caching
     {
         public static IServiceCollection AddMemoryCacheService(this IServiceCollection serviceCollection, Action<ICacheService> optionsAction = null, ServiceLifetime contextLifetime = ServiceLifetime.Scoped, ServiceLifetime optionsLifetime = ServiceLifetime.Scoped)
         {
-            var IMemoryCache = serviceCollection.BuildServiceProvider().GetRequiredService<IMemoryCache>();
-            var srv = new MemoryCacheService(IMemoryCache);
-            if (optionsAction != null)
-                optionsAction(new MemoryCacheService(IMemoryCache));
+            serviceCollection.AddMemoryCache();
 
             serviceCollection.TryAdd(
-                new ServiceDescriptor(typeof(ICacheService),
-                provider => srv,
-                optionsLifetime));
+                new ServiceDescriptor(
+                    typeof(ICacheService),
+                    provider =>
+                    {
+                        var srv = new MemoryCacheService(provider.GetRequiredService<IMemoryCache>());
+                        optionsAction?.Invoke(srv);
+                        return srv;
+                    },
+                    optionsLifetime));
 
             return serviceCollection;
         }
