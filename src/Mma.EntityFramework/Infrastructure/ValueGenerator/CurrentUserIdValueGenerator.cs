@@ -13,6 +13,6 @@ public class CurrentUserIdValueGenerator(IHttpContextAccessor accessor) : ValueG
 
     private string CurrentUserId()
     {
-        return Ulid.NewUlid().ToGuid().ToString();
+        return Guid.CreateVersion7().ToString();
     }
 }

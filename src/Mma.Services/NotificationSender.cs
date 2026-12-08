@@ -21,7 +21,7 @@ namespace Mma.Services
             }
             catch (Exception ex)
             {
-                Log.Error(ex.Message, ex, notification);
+                Log.Error(ex, "Failed to persist notification {@Notification}", notification);
                 return AcknowledgeViewModel.Error();
             }
         }
@@ -38,7 +38,7 @@ namespace Mma.Services
             }
             catch (Exception ex)
             {
-                Log.Error(ex.Message, ex, notification);
+                Log.Error(ex, "Failed to persist notification {@Notification}", notification);
                 return AcknowledgeViewModel.Error();
             }
         }
@@ -55,7 +55,7 @@ namespace Mma.Services
             }
             catch (Exception ex)
             {
-                Log.Error(ex.Message, ex, notification);
+                Log.Error(ex, "Failed to persist notification {@Notification}", notification);
                 return AcknowledgeViewModel.Error();
             }
         }

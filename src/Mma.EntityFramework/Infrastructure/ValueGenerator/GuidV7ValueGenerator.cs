@@ -4,7 +4,7 @@ public class GuidV7ValueGenerator : ValueGenerator<Guid>
 {
     public override Guid Next(EntityEntry entry)
     {
-        return Ulid.NewUlid().ToGuid();
+        return Guid.CreateVersion7();
     }
 
     public override bool GeneratesTemporaryValues => false;

@@ -12,7 +12,7 @@ public static class MapsterServiceCollectionExtensions
         this IServiceCollection services,
         params Assembly[] additionalAssembliesToScan)
     {
-        var config = TypeAdapterConfig.GlobalSettings;
+        var config = new TypeAdapterConfig();
         config.Scan(typeof(MmaMapsterConfig).Assembly);
         if (additionalAssembliesToScan.Length > 0)
         {
