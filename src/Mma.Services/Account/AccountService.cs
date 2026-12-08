@@ -308,28 +308,42 @@ namespace Mma.Services.Account
 
         public async Task<ResultViewModel<TokenDto>> VerifyToken(TokenDto tokenRequest)
         {
-            var jwtTokenHandler = new JwtSecurityTokenHandler();
+            var jwtTokenHandler = new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler();
             try
             {
-                var principal = jwtTokenHandler.ValidateToken(tokenRequest.Token, _tokenValidationParameters, out var validatedToken);
+                var validationParams = _tokenValidationParameters.Clone();
+                validationParams.ValidateLifetime = false;
 
-                // Now we need to check if the token has a valid security algorithm
-                if (validatedToken is JwtSecurityToken jwtSecurityToken)
+                var validationResult = await jwtTokenHandler.ValidateTokenAsync(tokenRequest.Token, validationParams);
+                if (!validationResult.IsValid || validationResult.SecurityToken is not Microsoft.IdentityModel.JsonWebTokens.JsonWebToken jsonWebToken)
                 {
-                    var result = jwtSecurityToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.InvariantCultureIgnoreCase);
-
-                    if (result == false)
+                    return new()
                     {
-                        return new()
-                        {
-                            IsSuccess = false,
-                            Messages = { ResourcesKeys.TOKEN_INVALID }
-                        };
-                    }
+                        IsSuccess = false,
+                        Messages = { ResourcesKeys.TOKEN_INVALID }
+                    };
                 }
 
-                // Now we need to check if the token has a valid date
-                var utcExpiryDate = long.Parse(principal.Claims.FirstOrDefault(x => x.Type == JwtRegisteredClaimNames.Exp).Value);
+                // Verify the inner JWS (for JWE) or JWS algorithm is HS256
+                var signingAlg = jsonWebToken.InnerToken?.Alg ?? jsonWebToken.Alg;
+                if (!string.Equals(signingAlg, SecurityAlgorithms.HmacSha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    return new()
+                    {
+                        IsSuccess = false,
+                        Messages = { ResourcesKeys.TOKEN_INVALID }
+                    };
+                }
+
+                var expClaim = validationResult.ClaimsIdentity?.FindFirst(JwtRegisteredClaimNames.Exp)?.Value;
+                if (!long.TryParse(expClaim, out var utcExpiryDate))
+                {
+                    return new()
+                    {
+                        IsSuccess = false,
+                        Messages = { ResourcesKeys.TOKEN_INVALID }
+                    };
+                }
 
                 var expDate = UnixTimeStampToDateTime(utcExpiryDate);
 
@@ -387,14 +401,14 @@ namespace Mma.Services.Account
                 }
 
                 // we are getting here the jwt token id
-                var jti = principal.Claims.SingleOrDefault(x => x.Type == JwtRegisteredClaimNames.Jti).Value;
+                var jti = validationResult.ClaimsIdentity?.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
 
-                // check the id that the recieved token has against the id saved in the db
-                if (storedRefreshToken.JwtId != jti)
+                // check the id that the received token has against the id saved in the db
+                if (string.IsNullOrEmpty(jti) || storedRefreshToken.JwtId != jti)
                 {
                     return new()
                     {
-                        Messages = { "the token doenst mateched the saved token" },
+                        Messages = { ResourcesKeys.TOKEN_INVALID },
                         IsSuccess = false
                     };
                 }
@@ -437,12 +451,12 @@ namespace Mma.Services.Account
 
 
 
-            var token = JweTokenGenerator.GenerateJweToken(_tokenValidationParameters, user, userRoles);
+            var token = JweTokenGenerator.GenerateJweToken(_tokenValidationParameters, user, userRoles, out var jti);
 
             var refreshToken = new AppRefreshToken(new()
             {
 
-                JwtId = token.ToUniqueNumericValue().ToString(),
+                JwtId = jti,
                 IsUsed = false,
                 UserId = user.Id,
                 CreatedDate = DateTime.UtcNow,

@@ -28,7 +28,8 @@ public class ResendService : IEmailService
             From = from,
             To = to,
             Subject = subject,
-            HtmlBody = body,
+            HtmlBody = isHtml ? body : null,
+            TextBody = isHtml ? null : body,
         };
 
 

@@ -2,6 +2,12 @@ namespace Mma.Storage.Minio
 {
     public class AttachmentsService
     {
+        private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".jpg", ".jpeg", ".png", ".gif", ".webp",
+            ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".txt", ".csv"
+        };
+
         private readonly ApplicationDbContext _context;
         private readonly IObjectMapper _mapper;
         public string WebRoot { get; }
@@ -19,19 +25,43 @@ namespace Mma.Storage.Minio
             return _mapper.Map<AttachmentDto>(entity);
         }
 
+        private static string BuildSafeFileName(string? originalFileName)
+        {
+            var ext = Path.GetExtension(Path.GetFileName(originalFileName ?? string.Empty));
+            if (string.IsNullOrWhiteSpace(ext) || !AllowedExtensions.Contains(ext))
+            {
+                throw new InvalidOperationException($"File extension '{ext}' is not allowed.");
+            }
+
+            return $"{Guid.CreateVersion7():N}{ext.ToLowerInvariant()}";
+        }
+
+        private string EnsureContainedPath(params string[] relativeSegments)
+        {
+            var fullRoot = Path.GetFullPath(WebRoot);
+            var target = Path.GetFullPath(Path.Combine([fullRoot, .. relativeSegments]));
+            if (!target.StartsWith(fullRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new UnauthorizedAccessException("Resolved file path escapes the attachment root directory.");
+            }
+
+            return target;
+        }
+
         #region Upload
 
         public async Task<string> SaveBase64(FileBase64 formFile)
         {
             if (formFile.Length > 0)
             {
-                var fullFileName = formFile.FileName + Guid.NewGuid().ToString() + Path.GetExtension(formFile.FileName);
-                fullFileName = fullFileName.Replace(" ", "_");
-                string folderPath = Path.Combine(DateTime.Now.Year.ToString(), DateTime.Now.Month.ToString());
-                Directory.CreateDirectory(Path.Combine(WebRoot, folderPath));
+                var safeFileName = BuildSafeFileName(formFile.FileName);
+                string folderPath = Path.Combine(DateTime.UtcNow.Year.ToString(), DateTime.UtcNow.Month.ToString());
+                var targetDir = EnsureContainedPath(folderPath);
+                Directory.CreateDirectory(targetDir);
+                var targetFile = EnsureContainedPath(folderPath, safeFileName);
                 var strdata = formFile.ContentDisposition.Substring(formFile.ContentDisposition.IndexOf(",", StringComparison.Ordinal) + 1);
-                await File.WriteAllBytesAsync(Path.Combine(WebRoot, folderPath, fullFileName), Convert.FromBase64String(strdata));
-                return Path.Combine(folderPath, fullFileName).Replace("\\", "/");
+                await File.WriteAllBytesAsync(targetFile, Convert.FromBase64String(strdata));
+                return Path.Combine(folderPath, safeFileName).Replace("\\", "/");
             }
             return "";
         }
@@ -40,13 +70,17 @@ namespace Mma.Storage.Minio
         {
             List<Tuple<string, string, string, DateTime>> fileList = new List<Tuple<string, string, string, DateTime>>();
 
-            var files = Directory.GetFiles(Path.Combine(WebRoot, "CKFiles")).Select(x => x.Replace(x, "CKFiles/" + Path.GetFileName(x))).ToList();
+            var ckDir = EnsureContainedPath("CKFiles");
+            if (!Directory.Exists(ckDir))
+            {
+                return fileList;
+            }
+
+            var files = Directory.GetFiles(ckDir).Select(x => "CKFiles/" + Path.GetFileName(x)).ToList();
             files.ForEach(x =>
             {
-                var loadDate = File.GetLastWriteTime(Path.Combine(WebRoot, x));
+                var loadDate = File.GetLastWriteTime(EnsureContainedPath(x));
                 fileList.Add(new Tuple<string, string, string, DateTime>(x, loadDate.ToLongDateString(), Path.GetFileName(x), loadDate));
-
-                // x = Path.Combine("CKFiles", Path.GetFileName(x));
             });
 
             fileList = fileList.OrderByDescending(x => x.Item4).ToList();
@@ -55,18 +89,20 @@ namespace Mma.Storage.Minio
 
         public async Task<object> CKUpload(IFormFile file, string uri)
         {
-            var path = Path.Combine(WebRoot, "CKFiles",
-                  file.FileName);
+            var safeFileName = BuildSafeFileName(file.FileName);
+            var ckDir = EnsureContainedPath("CKFiles");
+            Directory.CreateDirectory(ckDir);
+            var path = EnsureContainedPath("CKFiles", safeFileName);
 
-            await using (var stream = new FileStream(path, FileMode.Create, FileAccess.ReadWrite))
+            await using (var stream = new FileStream(path, FileMode.Create, FileAccess.Write))
             {
                 await file.CopyToAsync(stream);
             }
             return new
             {
                 uploaded = 1,
-                fileName = file.FileName,
-                url = uri + "/CKFiles/" + file.FileName
+                fileName = safeFileName,
+                url = uri + "/CKFiles/" + safeFileName
             };
         }
 
@@ -74,16 +110,17 @@ namespace Mma.Storage.Minio
         {
             if (formFile.Length <= 0) return "";
 
-            var fullFileName = formFile.FileName + Guid.NewGuid().ToString() + Path.GetExtension(formFile.FileName);
-            fullFileName = fullFileName.Replace(" ", "_");
-            string folderPath = Path.Combine(DateTime.Now.Year.ToString(), DateTime.Now.Month.ToString());
-            Directory.CreateDirectory(Path.Combine(WebRoot, folderPath));
-            await using (var stream = new FileStream(Path.Combine(WebRoot, folderPath, fullFileName), FileMode.Create))
+            var safeFileName = BuildSafeFileName(formFile.FileName);
+            string folderPath = Path.Combine(DateTime.UtcNow.Year.ToString(), DateTime.UtcNow.Month.ToString());
+            var targetDir = EnsureContainedPath(folderPath);
+            Directory.CreateDirectory(targetDir);
+            var targetFile = EnsureContainedPath(folderPath, safeFileName);
+            await using (var stream = new FileStream(targetFile, FileMode.Create, FileAccess.Write))
             {
                 await formFile.CopyToAsync(stream);
             }
 
-            return Path.Combine(folderPath, fullFileName).Replace("\\", "/");
+            return Path.Combine(folderPath, safeFileName).Replace("\\", "/");
         }
 
         #endregion

@@ -2,116 +2,139 @@ namespace Mma.Common.Helpers;
 
 public static class EncryptionHelper
 {
-    //private static string Secret = "@^Y$^*(%&$#%C^#%^38n*#6835sedrt6tvbry";
-    //private static string Secret = "vdtvvYS91HMSugU0TPxF6PeNMKQqOh8eXQXPrUrJUuTaRVQa43IgNzv5axfmVO0/n0Cnlc3zmqxsyv7cKE/DaLdaOOqi7WN+5tmOCYUXYPr+1pdKzwb+6c5k3DwuJE8/C4hiLs+ypBgr68Y0KlTXJyRcY77eRMgwM099lEyeGt6On6TqbA2xitE92PwhxA0SrR4EyOWF5206O6JLDbiBCBZVeywPCa3DBfALxoKhkgYZK1fdhC4Rv9poTvwULlwMo88MOlL1L2WQAuzXrBS+hiFww/ALvsUgUCrsx9ML2io4o0TvYG2q4sKd2DRoC9KFxaqRgTNM2cd3gv7t9XExAQ==";
+    private const string V2Prefix = "v2:";
+    private const int NonceSize = 12;
+    private const int TagSize = 16;
+    private const int KeySize = 32;
+    private const int Pbkdf2Iterations = 100_000;
+    private static readonly byte[] V2KeySalt = "Mma.Common.EncryptionHelper.v2"u8.ToArray();
 
-    private static string Secret
+    private static string? _configuredSecret;
+    private static string? _cachedKeySecret;
+    private static byte[]? _cachedV2Key;
+    private static readonly object KeyLock = new();
+
+    private static readonly Lazy<string> ConfigSecret = new(LoadSecretFromConfig);
+
+    /// <summary>
+    /// Optionally configures the encryption secret at startup (preferred over reading appsettings.json lazily).
+    /// </summary>
+    public static void ConfigureSecret(string secret)
     {
-        get
+        ArgumentException.ThrowIfNullOrWhiteSpace(secret);
+        lock (KeyLock)
         {
-            var config = GetConfiguration();
-            return config.GetValue<string>("EncryptionSecret");
+            _configuredSecret = secret;
+            _cachedKeySecret = null;
+            _cachedV2Key = null;
         }
     }
 
-    private static IConfigurationSection GetConfiguration()
+    private static string Secret => _configuredSecret ?? ConfigSecret.Value;
+
+    private static string LoadSecretFromConfig()
     {
+        var envSecret = Environment.GetEnvironmentVariable("Secrets__EncryptionSecret");
+        if (!string.IsNullOrWhiteSpace(envSecret))
+        {
+            return envSecret;
+        }
+
         var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production";
         var builder = new ConfigurationBuilder()
-            .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-               .AddJsonFile($"appsettings.{env}.json", optional: true, reloadOnChange: true);
+            .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
+            .AddJsonFile($"appsettings.{env}.json", optional: true, reloadOnChange: false);
 
-        var Configuration = builder.Build();
+        var configuration = builder.Build();
+        var secret = configuration.GetSection("Secrets").GetValue<string>("EncryptionSecret");
+        if (string.IsNullOrWhiteSpace(secret))
+        {
+            throw new InvalidOperationException("Secrets:EncryptionSecret is not configured.");
+        }
 
-        var config = Configuration.GetSection("Secrets");
+        return secret;
+    }
 
-        return config;
+    private static byte[] GetV2Key()
+    {
+        var secret = Secret;
+        lock (KeyLock)
+        {
+            if (_cachedV2Key is not null && string.Equals(_cachedKeySecret, secret, StringComparison.Ordinal))
+            {
+                return _cachedV2Key;
+            }
+
+            _cachedV2Key = Rfc2898DeriveBytes.Pbkdf2(
+                Encoding.UTF8.GetBytes(secret),
+                V2KeySalt,
+                Pbkdf2Iterations,
+                HashAlgorithmName.SHA256,
+                KeySize);
+            _cachedKeySecret = secret;
+            return _cachedV2Key;
+        }
     }
 
     public static string Encrypt(string text)
     {
-        try
-        {
-            using Aes aes = Aes.Create();
-            // First we need to turn the input strings into a byte array.
-            byte[] plainText = System.Text.Encoding.Unicode.GetBytes(text);
-            // We are using Salt to make it harder to guess our key
-            // using a dictionary attack.
-            byte[] salt = Encoding.ASCII.GetBytes(Secret.Length.ToString());
-            // The (Secret Key) will be generated from the specified
-            // password and Salt.
-            //PasswordDeriveBytes -- It Derives a key from a password
-            PasswordDeriveBytes SecretKey = new PasswordDeriveBytes(Secret, salt);
-            // Create a encryptor from the existing SecretKey bytes.
-            // We use 32 bytes for the secret key
-            // (the default Rijndael key length is 256 bit = 32 bytes) and
-            // then 16 bytes for the IV (initialization vector),
-            // (the default Rijndael IV length is 128 bit = 16 bytes)
-            ICryptoTransform encryptor = aes.CreateEncryptor(SecretKey.GetBytes(16), SecretKey.GetBytes(16));
-            // Create a MemoryStream that is going to hold the encrypted bytes
-            MemoryStream memoryStream = new MemoryStream();
-            // Create a CryptoStream through which we are going to be processing our data.
-            // CryptoStreamMode.Write means that we are going to be writing data
-            // to the stream and the output will be written in the MemoryStream
-            // we have provided. (always use write mode for encryption)
-            CryptoStream cryptoStream = new CryptoStream(memoryStream, encryptor, CryptoStreamMode.Write);
-            // Start the encryption process.
-            cryptoStream.Write(plainText, 0, plainText.Length);
-            // Finish encrypting.
-            cryptoStream.FlushFinalBlock();
-            // Convert our encrypted data from a memoryStream into a byte array.
-            byte[] CipherBytes = memoryStream.ToArray();
-            // Close both streams.
-            memoryStream.Close();
-            cryptoStream.Close();
-            // Convert encrypted data into a base64-encoded string.
-            // A common mistake would be to use an Encoding class for that.
-            // It does not work, because not all byte values can be
-            // represented by characters. We are going to be using Base64 encoding
-            // That is designed exactly for what we are trying to do.
-            string encryptedData = Convert.ToBase64String(CipherBytes);
-            // Return encrypted string.
-            return ToBase64ForUrl(encryptedData);
-        }
-        catch
-        {
-            throw;
-        }
+        ArgumentNullException.ThrowIfNull(text);
+
+        var key = GetV2Key();
+        var plainBytes = Encoding.UTF8.GetBytes(text);
+        var payload = new byte[NonceSize + TagSize + plainBytes.Length];
+        var nonce = payload.AsSpan(0, NonceSize);
+        var tag = payload.AsSpan(NonceSize, TagSize);
+        var cipher = payload.AsSpan(NonceSize + TagSize, plainBytes.Length);
+
+        RandomNumberGenerator.Fill(nonce);
+        using var aesGcm = new AesGcm(key, TagSize);
+        aesGcm.Encrypt(nonce, plainBytes, cipher, tag);
+
+        return V2Prefix + ToBase64ForUrl(Convert.ToBase64String(payload));
     }
 
     public static string Decrypt(string text)
     {
-        try
+        ArgumentNullException.ThrowIfNull(text);
+
+        if (text.StartsWith(V2Prefix, StringComparison.Ordinal))
         {
-            text = FromBase64ForUrl(text);
-            using Aes aes = Aes.Create();
-            byte[] encryptedData = Convert.FromBase64String(text);
-            byte[] salt = Encoding.ASCII.GetBytes(Secret.Length.ToString());
-            PasswordDeriveBytes SecretKey = new PasswordDeriveBytes(Secret, salt);
-            // Create a decryptor from the existing SecretKey bytes.
-            ICryptoTransform Decryptor = aes.CreateDecryptor(SecretKey.GetBytes(16), SecretKey.GetBytes(16));
-            MemoryStream memoryStream = new MemoryStream(encryptedData);
-            // Create a CryptoStream. (always use Read mode for decryption).
-            CryptoStream cryptoStream = new CryptoStream(memoryStream, Decryptor, CryptoStreamMode.Read);
-            // Since at this point we don't know what the size of decrypted data
-            // will be, allocate the buffer long enough to hold EncryptedData;
-            // DecryptedData is never longer than EncryptedData.
-            byte[] plainText = new byte[encryptedData.Length];
-            // Start decrypting.
-            int decryptedCount = cryptoStream.Read(plainText, 0, plainText.Length);
-            memoryStream.Close();
-            cryptoStream.Close();
-            // Convert decrypted data into a string.
-            string decryptedData = Encoding.Unicode.GetString(plainText, 0, decryptedCount);
-            // Return decrypted string.
-            return decryptedData;
+            var encoded = FromBase64ForUrl(text[V2Prefix.Length..]);
+            var payload = Convert.FromBase64String(encoded);
+            if (payload.Length < NonceSize + TagSize)
+            {
+                throw new CryptographicException("Invalid v2 ciphertext payload.");
+            }
+
+            var key = GetV2Key();
+            var nonce = payload.AsSpan(0, NonceSize);
+            var tag = payload.AsSpan(NonceSize, TagSize);
+            var cipher = payload.AsSpan(NonceSize + TagSize);
+            var plainBytes = new byte[cipher.Length];
+
+            using var aesGcm = new AesGcm(key, TagSize);
+            aesGcm.Decrypt(nonce, cipher, tag, plainBytes);
+            return Encoding.UTF8.GetString(plainBytes);
         }
-        catch //(Exception exception)
-        {
-            throw;
-        }
+
+        // Legacy v1 fallback for pre-10.0.2 persisted ciphertexts
+        var legacyBase64 = FromBase64ForUrl(text);
+        using var aes = Aes.Create();
+        var encryptedData = Convert.FromBase64String(legacyBase64);
+        var salt = Encoding.ASCII.GetBytes(Secret.Length.ToString());
+#pragma warning disable SYSLIB0041
+        using var secretKey = new PasswordDeriveBytes(Secret, salt);
+#pragma warning restore SYSLIB0041
+        using var decryptor = aes.CreateDecryptor(secretKey.GetBytes(16), secretKey.GetBytes(16));
+        using var memoryStream = new MemoryStream(encryptedData);
+        using var cryptoStream = new CryptoStream(memoryStream, decryptor, CryptoStreamMode.Read);
+        using var outputStream = new MemoryStream();
+        cryptoStream.CopyTo(outputStream);
+        return Encoding.Unicode.GetString(outputStream.ToArray());
     }
 
+    [Obsolete("Unsalted MD5 is insecure. Use PasswordHasher for password hashing.")]
     public static string EncryptMD5(string originalPassword)
     {
         Byte[] originalBytes = null;
@@ -179,6 +202,7 @@ public static class EncryptionHelper
     //    return Encoding.Unicode.GetString(outputBuffer);
     //}
 
+    [Obsolete("EncryptMe is plain Base64 encoding, not encryption. Use Encrypt() or Base64Encode().")]
     public static string EncryptMe(this string sData)
     {
         try
@@ -194,6 +218,7 @@ public static class EncryptionHelper
 Exception("Error in base64Encode" + ex.Message);
         }
     }
+    [Obsolete("DecryptMe is plain Base64 decoding, not decryption. Use Decrypt() or Base64Decode().")]
     public static string DecryptMe(this string sData)
     {
         System.Text.UTF8Encoding encoder = new System.Text.UTF8Encoding();
@@ -218,36 +243,21 @@ Exception("Error in base64Encode" + ex.Message);
         return System.Text.Encoding.UTF8.GetString(base64EncodedBytes);
     }
 
-    public static string Encrypt2(string plainText)
-    {
-        byte[] salt = Encoding.ASCII.GetBytes(Secret.Length.ToString());
-        var secretKey = new PasswordDeriveBytes(Secret, salt);
-
-        using Aes aes = Aes.Create();
-        aes.Key = secretKey.GetBytes(16);
-        aes.IV = secretKey.GetBytes(16);
-
-        using var encryptor = aes.CreateEncryptor(aes.Key, aes.IV);
-        using var ms = new MemoryStream();
-        using var cs = new CryptoStream(ms, encryptor, CryptoStreamMode.Write);
-        using (var sw = new StreamWriter(cs))
-        {
-            sw.Write(plainText);
-        }
-        var base64String = Convert.ToBase64String(ms.ToArray());
-        while (base64String.Length % 4 != 0)
-        {
-            base64String += "=";
-        }
-
-        return base64String;
-    }
+    public static string Encrypt2(string plainText) => Encrypt(plainText);
 
 
     public static string Decrypt2(string cipherText)
     {
+        ArgumentNullException.ThrowIfNull(cipherText);
+        if (cipherText.StartsWith(V2Prefix, StringComparison.Ordinal))
+        {
+            return Decrypt(cipherText);
+        }
+
         byte[] salt = Encoding.ASCII.GetBytes(Secret.Length.ToString());
-        var secretKey = new PasswordDeriveBytes(Secret, salt);
+#pragma warning disable SYSLIB0041
+        using var secretKey = new PasswordDeriveBytes(Secret, salt);
+#pragma warning restore SYSLIB0041
 
         using Aes aes = Aes.Create();
         aes.Key = secretKey.GetBytes(16);

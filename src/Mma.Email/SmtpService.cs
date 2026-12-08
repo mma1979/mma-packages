@@ -1,8 +1,8 @@
 namespace Mma.Email;
 
-public class SmtpService : IEmailService, IDisposable
+public class SmtpService : IEmailService
 {
-    private IFluentEmail _fluentEmail;
+    private readonly IFluentEmail _fluentEmail;
 
     public SmtpService(IFluentEmail fluentEmail)
     {
@@ -18,45 +18,20 @@ public class SmtpService : IEmailService, IDisposable
              .RetryAsync(3)
              .ExecuteAsync(async () =>
              {
-                 var response = await SendTask(to, subject, body);
+                 var response = await SendTask(to, subject, body, isHtml);
                  return response.Successful;
              });
 
     }
 
-    private async Task<SendResponse> SendTask(string to, string subject, string body)
+    private async Task<SendResponse> SendTask(string to, string subject, string body, bool isHtml)
     {
         var response = await _fluentEmail
           .To(to)
           .Subject(subject)
-          .Body(body)
+          .Body(body, isHtml)
           .SendAsync();
 
         return response;
     }
-
-
-
-    #region IDisposable Support
-    public void Dispose(bool dispose)
-    {
-        if (dispose)
-        {
-            Dispose();
-
-        }
-    }
-
-    public void Dispose()
-    {
-
-        GC.SuppressFinalize(this);
-        GC.Collect();
-    }
-
-
-
-
-
-    #endregion
 }

@@ -21,15 +21,26 @@ public class SysSettingsController : ControllerBase
     [RequiredPermission("Read")]
     public IActionResult GetValue(string key)
     {
+        if (string.IsNullOrWhiteSpace(key) || key.Contains(':') || key.Contains(".."))
+        {
+            return BadRequest();
+        }
+
         try
         {
+            var publicSection = _configuration.GetSection("PublicSettings");
+            var section = publicSection.GetSection(key);
+            if (!section.Exists())
+            {
+                return NotFound();
+            }
 
-            var res = _configuration.GetValue<Dictionary<string, object>>(key);
+            var res = section.Get<Dictionary<string, object>>() ?? new Dictionary<string, object> { [key] = section.Value ?? string.Empty };
             return Ok(res);
         }
         catch (Exception ex)
         {
-            _logger.LogError($"{DateTime.UtcNow} - {nameof(GetValue)}({key}): {ex.Message}", ex);
+            _logger.LogError(ex, "{Timestamp} - {Method}({Key}) failed.", DateTime.UtcNow, nameof(GetValue), key);
             return BadRequest();
         }
     }

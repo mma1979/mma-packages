@@ -21,7 +21,7 @@ public class AttachmentController : ControllerBase
     }
 
     // POST: api/Attachment/upload
-    [HttpPost("upload"), DisableRequestSizeLimit]
+    [HttpPost("upload"), RequestSizeLimit(20 * 1024 * 1024)]
     [RequiredPermission("Create")]
     public async Task<IActionResult> Upload([FromForm] IFormFile myFile)
     {
@@ -42,10 +42,14 @@ public class AttachmentController : ControllerBase
     }
 
     // POST: api/Attachment/CKUpload
-    [HttpPost("CKUpload")]
+    [HttpPost("CKUpload"), RequestSizeLimit(20 * 1024 * 1024)]
     [RequiredPermission("Create")]
     public async Task<IActionResult> CKUpload()
     {
+        if (Request.Form.Files.Count == 0)
+        {
+            return BadRequest(new { IsSuccess = false, Messages = new[] { "No file uploaded." } });
+        }
 
         IFormFile fileAttachment = Request.Form.Files[0];
         string uri = HttpContext.Request.Scheme + "://" + HttpContext.Request.Host.Value;
@@ -53,7 +57,6 @@ public class AttachmentController : ControllerBase
         var res = await _service.CKUpload(fileAttachment, uri);
 
         return Ok(res);
-
     }
 
     // POST: api/Attachment/GetCKBrowse
@@ -74,13 +77,28 @@ public class AttachmentController : ControllerBase
     {
         var attachment = _service.Find(id);
         var filePath = attachment == null ? DefaultImgName : attachment.FilePath;
-        var contentType = attachment == null ?
-            GetContentType(filePath) :
-            attachment.ContentType ?? GetContentType(filePath);
-        var file = System.IO.File.ReadAllBytes(Path.Combine(AttachmentPath, filePath));
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            return NotFound();
+        }
 
-        return File(file, contentType);
+        var fullRoot = Path.GetFullPath(AttachmentPath);
+        var fullTarget = Path.GetFullPath(Path.Combine(fullRoot, filePath));
+        if (!fullTarget.StartsWith(fullRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new { IsSuccess = false, Messages = new[] { "Invalid file path" } });
+        }
 
+        if (!System.IO.File.Exists(fullTarget))
+        {
+            return NotFound();
+        }
+
+        var contentType = attachment == null
+            ? GetContentType(filePath)
+            : attachment.ContentType ?? GetContentType(filePath);
+
+        return PhysicalFile(fullTarget, contentType);
     }
 
     // GET: api/Attachment/Files/Images/Default

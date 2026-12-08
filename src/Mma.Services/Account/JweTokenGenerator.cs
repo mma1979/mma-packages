@@ -8,9 +8,13 @@ namespace Mma.Services.Account;
 internal static class JweTokenGenerator
 {
     public static string GenerateJweToken(TokenValidationParameters validationParameters, AppUser user, IList<string> userRoles)
+        => GenerateJweToken(validationParameters, user, userRoles, out _);
+
+    public static string GenerateJweToken(TokenValidationParameters validationParameters, AppUser user, IList<string> userRoles, out string jti)
     {
         var encryptionKey = validationParameters.TokenDecryptionKey;
         var signingKey = validationParameters.IssuerSigningKey;
+        jti = Guid.NewGuid().ToString();
 
         // Use JsonWebTokenHandler for proper JWE support
         var tokenHandler = new JsonWebTokenHandler();
@@ -20,7 +24,7 @@ internal static class JweTokenGenerator
         {
             {"Id", user.Id.ToString() },
             { JwtRegisteredClaimNames.Sub, user.UserName },
-            { JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString() },
+            { JwtRegisteredClaimNames.Jti, jti },
             { JwtRegisteredClaimNames.Name, user.UserName },
             {JwtRegisteredClaimNames.Email, user.Email },
             { JwtRegisteredClaimNames.Iss, validationParameters.ValidIssuer },

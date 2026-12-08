@@ -84,11 +84,17 @@ namespace Mma.Services.Settings
                 using var scope = _scopeFactory.CreateScope();
                 using var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-                var tasks = keys.Select(async k => (await context.Resources
-                .Include(e => e.Language)
-                .FirstOrDefaultAsync(e => e.Key == k && e.Language.LanguageCode == language)) ?? new Core.Database.Localization.Resource { Key = k, Value = k });
+                var found = await context.Resources
+                    .AsNoTracking()
+                    .Where(e => keys.Contains(e.Key) && e.Language.LanguageCode == language)
+                    .Select(e => new { e.Key, e.Value })
+                    .ToListAsync();
 
-                var values = (await Task.WhenAll(tasks)).Select(x => x.Value).ToArray();
+                var lookup = found
+                    .GroupBy(e => e.Key)
+                    .ToDictionary(g => g.Key, g => g.First().Value);
+
+                var values = keys.Select(k => lookup.TryGetValue(k, out var val) ? val : k).ToArray();
 
                 if (!values.Any())
                 {
@@ -116,11 +122,18 @@ namespace Mma.Services.Settings
 
                 using var scope = _scopeFactory.CreateScope();
                 using var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-                var tasks = keys.Select(async k => (await context.Resources
-                .Include(e => e.Language)
-                .FirstOrDefaultAsync(e => e.Key == k && e.Language.LanguageCode == language)) ?? new Core.Database.Localization.Resource { Key = k, Value = k });
 
-                var dict = (await Task.WhenAll(tasks)).ToDictionary(e => e.Key, e => e.Value);
+                var found = await context.Resources
+                    .AsNoTracking()
+                    .Where(e => keys.Contains(e.Key) && e.Language.LanguageCode == language)
+                    .Select(e => new { e.Key, e.Value })
+                    .ToListAsync();
+
+                var lookup = found
+                    .GroupBy(e => e.Key)
+                    .ToDictionary(g => g.Key, g => g.First().Value);
+
+                var dict = keys.Distinct().ToDictionary(k => k, k => lookup.TryGetValue(k, out var val) ? val : k);
                 if (dict.Count <= 0)
                 {
                     _logger.LogInformation($"{DateTime.UtcNow} - {nameof(Translate)}([{string.Join(',', keys)}]): Keys not found");

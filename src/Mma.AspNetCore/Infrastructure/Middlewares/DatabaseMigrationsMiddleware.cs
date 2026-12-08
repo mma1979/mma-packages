@@ -1,7 +1,9 @@
 namespace Mma.AspNetCore.Infrastructure.Middlewares;
 
+[Obsolete("Use app.ApplyMigrationsAsync() at startup instead of migrating inside the HTTP request pipeline.")]
 public class DatabaseMigrationsMiddleware
 {
+    private static int _migrated;
     private readonly RequestDelegate _next;
     private readonly ILogger<DatabaseMigrationsMiddleware> _logger;
 
@@ -12,36 +14,29 @@ public class DatabaseMigrationsMiddleware
         _logger = logger;
     }
 
-    public async Task InvokeAsync(HttpContext context, 
+    public async Task InvokeAsync(HttpContext context,
         AuthenticationDbContext _authenticationDbContext,
         ApplicationDbContext _applicationDbContext)
     {
-
-
-
-
-        try
+        if (Interlocked.CompareExchange(ref _migrated, 1, 0) == 0)
         {
-            await _authenticationDbContext.Database.EnsureCreatedAsync();
-            await _authenticationDbContext.Database.MigrateAsync();
-        }
-        catch (Exception ex)
-        {
+            try
+            {
+                await _authenticationDbContext.Database.MigrateAsync(context.RequestAborted);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while migrating the authenticationDb database.");
+            }
 
-            _logger.LogError(ex, "An error occurred while migrating the authenticationDb database.");
-
-        }
-
-        try
-        {
-            await _applicationDbContext.Database.EnsureCreatedAsync();
-            await _applicationDbContext.Database.MigrateAsync();
-        }
-        catch (Exception ex)
-        {
-
-            _logger.LogError(ex, "An error occurred while migrating the applicationDb database.");
-
+            try
+            {
+                await _applicationDbContext.Database.MigrateAsync(context.RequestAborted);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while migrating the applicationDb database.");
+            }
         }
 
         await _next(context);
