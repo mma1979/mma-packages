@@ -7,7 +7,7 @@ namespace Mma.Core.Models.Attachment
         public decimal? FileSize { get; set; }
         public string ContentType { get; set; }
         public long KeyId { get; set; }
-        public long Id { get; set; }
+        public Guid Id { get; set; }
         public Guid? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
         public Guid? ModifiedBy { get; set; }

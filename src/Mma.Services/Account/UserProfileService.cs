@@ -12,6 +12,8 @@ public class UserProfileService : IDisposable
     private readonly IConfiguration _configuration;
 
     private readonly string CACHING_PREFIX = "UserProfile:";
+    private readonly SemaphoreSlim _bucketInitLock = new(1, 1);
+    private volatile bool _bucketEnsured;
 
     public UserProfileService(AuthenticationDbContext context, ILogger<UserProfileService> logger, ICacheService cacheService, MinioService minioService, IConfiguration configuration)
     {
@@ -20,9 +22,28 @@ public class UserProfileService : IDisposable
         _cacheService = cacheService;
         _minioService = minioService;
         _configuration = configuration;
+    }
 
-        _minioService.SetBucketName("profile")
-            .EnsureBucketExists().Wait();
+    private async Task EnsureProfileBucketAsync()
+    {
+        if (_bucketEnsured)
+        {
+            return;
+        }
+
+        await _bucketInitLock.WaitAsync();
+        try
+        {
+            if (!_bucketEnsured)
+            {
+                await _minioService.SetBucketName("profile").EnsureBucketExists();
+                _bucketEnsured = true;
+            }
+        }
+        finally
+        {
+            _bucketInitLock.Release();
+        }
     }
 
 
@@ -31,7 +52,7 @@ public class UserProfileService : IDisposable
 
     public async Task<ResultViewModel<UserProfile>> Find(Expression<Func<AppUser, bool>> predicate)
     {
-        var cacheKey = $"{CACHING_PREFIX}{predicate.Body.GetHashCode()}";
+        var cacheKey = $"{CACHING_PREFIX}{predicate.Body.ToString().ToDeterministicHash()}";
         try
         {
             var cached = _cacheService.Get<ResultViewModel<UserProfile>>(cacheKey);
@@ -192,6 +213,7 @@ public class UserProfileService : IDisposable
             }
 
 
+            await EnsureProfileBucketAsync();
             var pictureFile = await _minioService.UploadProfileImage(userId, new() { File = picture });
 
 
@@ -202,7 +224,7 @@ public class UserProfileService : IDisposable
 
             _ = await _context.SaveChangesAsync();
 
-            _cacheService.Clear("{CACHING_PREFIX}*");
+            _cacheService.Clear(CACHING_PREFIX);
 
             return new()
             {
@@ -227,6 +249,7 @@ public class UserProfileService : IDisposable
 
     public async Task<byte[]> DownloadPicture(string objectName)
     {
+        await EnsureProfileBucketAsync();
         var file = await _minioService.DownloadFile(objectName);
         if (file == null)
         {

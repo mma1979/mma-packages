@@ -155,28 +155,50 @@ namespace Mma.Common.Extensions
             return res.Any(e => e == true);
         }
 
-        public static string ExtractPin(this string str)
-        {
-            var hash = str.GetHashCode().ToString();
-            return hash.Substring(hash.Length - 6, 6);
-        }
+        public static string ExtractPin(this string str) => ExtractPin(str, 6);
 
         public static string ExtractPin(this string str, int pinLength)
         {
-            var hash = str.GetHashCode().ToString();
-            return hash.Substring(hash.Length - pinLength, pinLength);
+            if (pinLength < 1 || pinLength > 18)
+            {
+                throw new ArgumentOutOfRangeException(nameof(pinLength), "PIN length must be between 1 and 18.");
+            }
+
+            ulong numericValue = (str ?? string.Empty).ToUniqueNumericValue();
+            ulong modulus = 1;
+            for (int i = 0; i < pinLength; i++)
+            {
+                modulus *= 10;
+            }
+
+            return (numericValue % modulus).ToString($"D{pinLength}", CultureInfo.InvariantCulture);
         }
 
-        public static bool VirifyPin(this string str, string pin)
+        public static bool VirifyPin(this string str, string pin) => VerifyPin(str, pin);
+
+        public static bool VerifyPin(this string str, string pin)
         {
-            var hash = str.GetHashCode().ToString();
-            var computedPin = hash.Substring(hash.Length - 6, 6);
-            return pin == computedPin;
+            if (string.IsNullOrEmpty(pin) || pin.Length > 18)
+            {
+                return false;
+            }
+
+            var expected = ExtractPin(str, pin.Length);
+            var expectedBytes = Encoding.UTF8.GetBytes(expected);
+            var actualBytes = Encoding.UTF8.GetBytes(pin);
+            return expectedBytes.Length == actualBytes.Length &&
+                   CryptographicOperations.FixedTimeEquals(expectedBytes, actualBytes);
+        }
+
+        public static string ToDeterministicHash(this string input)
+        {
+            byte[] hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(input ?? string.Empty));
+            return Convert.ToHexString(hashBytes, 0, 8).ToLowerInvariant();
         }
 
         public static ulong ToUniqueNumericValue(this string inputText)
         {
-            byte[] hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(inputText));
+            byte[] hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(inputText ?? string.Empty));
 
             // Convert the first 8 bytes of the hash to a ulong value
             ulong numericValue = BitConverter.ToUInt64(hashBytes, 0);

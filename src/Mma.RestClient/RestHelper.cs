@@ -134,14 +134,16 @@ namespace Mma.RestClient
     {
         public static IServiceCollection AddRestHelper(this IServiceCollection serviceCollection, Action<RestHelper> optionsAction = null, ServiceLifetime contextLifetime = ServiceLifetime.Scoped, ServiceLifetime optionsLifetime = ServiceLifetime.Scoped)
         {
-
-            var instance = new RestHelper();
-            if (optionsAction != null)
-                optionsAction(instance);
             serviceCollection.TryAdd(
-                new ServiceDescriptor(typeof(RestHelper),
-                provider => instance,
-                optionsLifetime));
+                new ServiceDescriptor(
+                    typeof(RestHelper),
+                    provider =>
+                    {
+                        var instance = new RestHelper();
+                        optionsAction?.Invoke(instance);
+                        return instance;
+                    },
+                    contextLifetime));
 
             return serviceCollection;
         }

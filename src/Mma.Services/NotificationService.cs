@@ -21,7 +21,8 @@ namespace Mma.Services
 
         public async Task<ResultViewModel<List<NotificationReadModel>>> All(QueryViewModel query)
         {
-            var cacheKey = $"Notification:GetAll_{query.GetHashCode()}".GetHashCode().ToString();
+            var queryFingerprint = $"{query.ShowAll}|{query.Filter}|{query.Order}|{query.PageNumber}|{query.PageSize}".ToDeterministicHash();
+            var cacheKey = $"Notification:GetAll_{queryFingerprint}";
             try
             {
                 var cached = _cacheService.Get<ResultViewModel<List<NotificationReadModel>>>(cacheKey);
@@ -84,7 +85,7 @@ namespace Mma.Services
 
         public async Task<ResultViewModel<NotificationModifyModel>> Find(Expression<Func<Notification, bool>> predicate)
         {
-            var cacheKey = $"Notification:Find_{predicate.Body}".GetHashCode().ToString();
+            var cacheKey = $"Notification:Find_{predicate.Body.ToString().ToDeterministicHash()}";
             try
             {
                 var cached = _cacheService.Get<ResultViewModel<NotificationModifyModel>>(cacheKey);
@@ -121,7 +122,7 @@ namespace Mma.Services
         }
         public async Task<ResultViewModel<NotificationModifyModel>> Find(Guid id)
         {
-            var cacheKey = $"Notification:Find_{id}".GetHashCode().ToString();
+            var cacheKey = $"Notification:Find_{id:N}";
             try
             {
 

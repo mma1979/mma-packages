@@ -11,11 +11,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Mma.AspNetCore\Mma.AspNetCore.csproj" />
     <ProjectReference Include="..\..\src\Mma.Caching\Mma.Caching.csproj" />
     <ProjectReference Include="..\..\src\Mma.Common\Mma.Common.csproj" />
     <ProjectReference Include="..\..\src\Mma.Core\Mma.Core.csproj" />
     <ProjectReference Include="..\..\src\Mma.EntityFramework\Mma.EntityFramework.csproj" />
     <ProjectReference Include="..\..\src\Mma.Mapping.AutoMapper\Mma.Mapping.AutoMapper.csproj" />
     <ProjectReference Include="..\..\src\Mma.Mapping.Mapster\Mma.Mapping.Mapster.csproj" />
+    <ProjectReference Include="..\..\src\Mma.RestClient\Mma.RestClient.csproj" />
+    <ProjectReference Include="..\..\src\Mma.Services\Mma.Services.csproj" />
+    <ProjectReference Include="..\..\src\Mma.Storage.Minio\Mma.Storage.Minio.csproj" />
   </ItemGroup>
 </Project>

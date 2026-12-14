@@ -19,10 +19,22 @@ namespace Mma.Storage.Minio
         }
 
 
-        public AttachmentDto Find(int id)
+        public AttachmentDto? Find(Guid id)
         {
             var entity = _context.Attachments.Find(id);
-            return _mapper.Map<AttachmentDto>(entity);
+            return entity is null ? null : _mapper.Map<AttachmentDto>(entity);
+        }
+
+        public async Task<AttachmentDto?> FindAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            var entity = await _context.Attachments.FindAsync([id], cancellationToken);
+            return entity is null ? null : _mapper.Map<AttachmentDto>(entity);
+        }
+
+        [Obsolete("Attachment uses Guid primary keys. Use Find(Guid) or FindAsync(Guid) instead.")]
+        public AttachmentDto Find(int id)
+        {
+            throw new NotSupportedException("Attachment uses Guid primary keys. Use Find(Guid) instead.");
         }
 
         private static string BuildSafeFileName(string? originalFileName)

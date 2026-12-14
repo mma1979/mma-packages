@@ -1,9 +1,12 @@
+using System.Collections.Concurrent;
+
 namespace Mma.Caching
 {
     public class MemoryCacheService : ICacheService
     {
 
         private readonly IMemoryCache _cache;
+        private readonly ConcurrentDictionary<string, byte> _keys = new(StringComparer.Ordinal);
 
         public MemoryCacheService(IMemoryCache cache)
         {
@@ -24,21 +27,44 @@ namespace Mma.Caching
 
         public T Set<T>(string key, T value)
         {
+            var options = new MemoryCacheEntryOptions();
+            options.RegisterPostEvictionCallback((evictedKey, _, _, _) =>
+            {
+                if (evictedKey is string k)
+                {
+                    _keys.TryRemove(k, out _);
+                }
+            });
 
-            _cache.Set(key, value);
+            _cache.Set(key, value, options);
+            _keys.TryAdd(key, 0);
 
             return value;
         }
 
         public T Set<T>(string key, T value, TimeSpan expiration)
         {
-            _cache.Set(key, value, expiration);
+            var options = new MemoryCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = expiration
+            };
+            options.RegisterPostEvictionCallback((evictedKey, _, _, _) =>
+            {
+                if (evictedKey is string k)
+                {
+                    _keys.TryRemove(k, out _);
+                }
+            });
+
+            _cache.Set(key, value, options);
+            _keys.TryAdd(key, 0);
             return value;
         }
 
         public void Remove(string key)
         {
             _cache.Remove(key);
+            _keys.TryRemove(key, out _);
         }
 
         public void Clear()
@@ -47,11 +73,25 @@ namespace Mma.Caching
             {
                 memCache.Compact(1.0);
             }
+            _keys.Clear();
         }
 
         public void Clear(string pattern)
         {
-            throw new NotImplementedException();
+            if (string.IsNullOrEmpty(pattern))
+            {
+                Clear();
+                return;
+            }
+
+            foreach (var key in _keys.Keys)
+            {
+                if (key.Contains(pattern, StringComparison.Ordinal))
+                {
+                    _cache.Remove(key);
+                    _keys.TryRemove(key, out _);
+                }
+            }
         }
     }
 

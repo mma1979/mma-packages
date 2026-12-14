@@ -14,9 +14,10 @@ namespace Mma.AspNetCore.Infrastructure.Middlewares
                     using (var requestBodyStreamReader = new StreamReader(originalBodyStream))
                     {
                         var requestBody = await requestBodyStreamReader.ReadToEndAsync();
-                        var sanitizedRequestBody = SanitizePayload(requestBody); // Implement your sanitization logic
+                        var sanitizedRequestBody = SanitizePayload(requestBody);
                         var sanitizedBytes = Encoding.UTF8.GetBytes(sanitizedRequestBody);
                         context.Request.Body = new MemoryStream(sanitizedBytes);
+                        context.Request.ContentLength = sanitizedBytes.Length;
                     }
 
                     // Continue processing the request
@@ -34,19 +35,16 @@ namespace Mma.AspNetCore.Infrastructure.Middlewares
             }
         }
 
-        private string SanitizePayload(string payload)
+        private static string SanitizePayload(string payload)
         {
-            // Replace potentially harmful characters with harmless ones
-            // This is just a basic example; you should customize this based on your needs
+            if (string.IsNullOrEmpty(payload))
+            {
+                return payload;
+            }
 
-            // Replace script tags
-            payload = payload.Replace("<script>", "&lt;script&gt;")
-                             .Replace("</script>", "&lt;/script&gt;");
-
-            // Replace potentially harmful SQL characters
-            payload = payload.Replace("'", "''");
-
-            // Add more sanitization rules as needed
+            // Neutralize inline script tags without corrupting valid JSON characters such as apostrophes.
+            payload = payload.Replace("<script>", "&lt;script&gt;", StringComparison.OrdinalIgnoreCase)
+                             .Replace("</script>", "&lt;/script&gt;", StringComparison.OrdinalIgnoreCase);
 
             return payload;
         }
