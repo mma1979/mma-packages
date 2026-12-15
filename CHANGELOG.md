@@ -2,13 +2,19 @@
 
 All notable changes to `my-packages` (`Mma.*`) are documented in this file.
 
-## [11.0.1] - Unreleased (Wave 0 Stabilization)
+## [11.1.0] - 2026-12-15
 
-### Fixes & CI
-- `Mma.AspNetCore`: Allowlisted `/openapi` in `JwtAuthenticationMiddleware.IsAllowedPath` so native `.NET 11` `/openapi/v1.json` is not blocked with `401`.
-- `Mma.AspNetCore`: Fixed `CustomResults.Problem` returning `500` instead of `400` for `ErrorType.Problem`.
-- CI: Updated `.github/workflows/publish-packages.yml` to use `.NET 11` SDK (`11.0.x`).
-- Docs: Synced `AGENTS.md`, `README.md`, `MIGRATION_V10_TO_V11.md`, and `SECURITY.md` to `.NET 11` / `NUnit 5`.
+### Added
+- **`Mma.AI` (New Package):** Provider-agnostic AI/LLM, structured JSON output (`CompleteStructuredAsync<T>`), embeddings (`EmbedAsync`), and OpenTelemetry GenAI pipeline built on `Microsoft.Extensions.AI` `11.1.0` with fail-closed sensitive-data logging.
+- `Mma.Common` & `Mma.AspNetCore`: Added `Unauthorized`, `Forbidden`, and `TooManyRequests` to `ErrorType`/`Error`/`CustomResults` with RFC 9110/9457 type URIs, and upgraded `GlobalExceptionHandler` to `IProblemDetailsService` + `application/problem+json`.
+- Enabled SourceLink (`PublishRepositoryUrl`, `EmbedUntrackedSources`), core XML docs, and 16/16 package test coverage (42 NUnit 5 tests).
+
+### Fixed & Changed
+- `Mma.AspNetCore`: Allowlisted `/openapi` in `JwtAuthenticationMiddleware.IsAllowedPath` so native `.NET 11` `/openapi/v1.json` is not blocked with `401`, and mapped `ErrorType.Problem` → `400` in `CustomResults`.
+- `Mma.RestClient`: Made `RestHelper` truly async (`ExecuteAsync<T>`) with proper client disposal, `System.Text.Json`, and PII-free exception messages; fixed `AddSysSettingsHelper` DI capture.
+- `Mma.Caching`: Fixed `AddMemoryCacheService` default lifetime to `Singleton` (enabling cross-request `Clear(pattern)`), migrated `RedisCacheService` to `System.Text.Json`, and dropped `Newtonsoft.Json`.
+- `Mma.ML`: Marked legacy `MLHelper` `[Obsolete]` in favor of `Mma.AI`.
+- CI: Updated `.github/workflows/publish-packages.yml` to `.NET 11` SDK (`11.0.x`).
 
 ## [11.0.0] - 2026-12-14
 - Upgraded all 15 `Mma.*` packages to `net11.0` and `NUnit` `5.0.0`.
