@@ -3,11 +3,17 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Mma.AspNetCore.Hubs;
+using Mma.AspNetCore.Infrastructure;
 using Mma.AspNetCore.Infrastructure.Middlewares;
+using Mma.Common;
+using Mma.Common.Infrastructure;
 using Mma.Core.Database.Notifications;
 using Mma.Core.Enums;
 using Mma.EntityFramework;
@@ -96,6 +102,40 @@ public class AspNetCoreSecurityTests
         Assert.That(payload, Is.Not.Null);
         Assert.That(payload!.Count, Is.EqualTo(1));
         Assert.That(payload[0].UserId, Is.EqualTo(callerId));
+    }
+
+    [Test]
+    public async Task JwtAuthenticationMiddleware_Allows_Native_OpenApi_Endpoint_Without_Token()
+    {
+        var nextCalled = false;
+        var middleware = new JwtAuthenticationMiddleware(
+            _ =>
+            {
+                nextCalled = true;
+                return Task.CompletedTask;
+            },
+            new TokenValidationParameters(),
+            new ConfigurationBuilder().Build());
+
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/openapi/v1.json";
+
+        await middleware.Invoke(context);
+
+        Assert.That(nextCalled, Is.True);
+        Assert.That(context.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
+    }
+
+    [Test]
+    public void CustomResults_Problem_Returns_400_For_ErrorType_Problem()
+    {
+        var failure = Result.Failure(Error.Problem("Orders.InvalidState", "Order cannot be cancelled."));
+        var result = CustomResults.Problem(failure);
+
+        Assert.That(result, Is.InstanceOf<ProblemHttpResult>());
+        var problemResult = (ProblemHttpResult)result;
+        Assert.That(problemResult.StatusCode, Is.EqualTo(StatusCodes.Status400BadRequest));
+        Assert.That(problemResult.ProblemDetails.Title, Is.EqualTo("Orders.InvalidState"));
     }
 
     private sealed class RecordingClientProxy : ISingleClientProxy

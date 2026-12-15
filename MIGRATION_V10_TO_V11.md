@@ -4,7 +4,7 @@
 
 ### 1. `Mma.Core` Decoupled from `Microsoft.AspNetCore.App`
 - `UploadFileRequest.File` now uses `FileUploadPayload` (`FileName`, `ContentType`, `Length`, `Func<Stream> OpenReadStream`) instead of `Microsoft.AspNetCore.Http.IFormFile`.
-- `Mma.Core` now compiles with `<Nullable>enable</Nullable>` and zero `ASP.NET Core` host references.
+- `Mma.Core` has zero `ASP.NET Core` host references (NRT cleanup in `Mma.Core` is tracked for `v11.1.0`).
 - **Before (v10):**
   ```csharp
   new UploadFileRequest { File = formFile }
@@ -22,9 +22,9 @@
   - **Before (v10):** `new MinioService(dbContext, configuration, logger, authContext)`
   - **After (v11):** `new MinioService(configuration, logger)`
 
-### 3. `System.Text.Json` Default & Native `.NET 10` OpenAPI
+### 3. `System.Text.Json` Default & Native `.NET 11` OpenAPI
 - `AddMmaApiControllers()` now configures `System.Text.Json` (`CamelCase`, `ReferenceHandler.IgnoreCycles`, `WhenWritingNull`) instead of `Newtonsoft.Json`.
-- Use `builder.ConfigureOpenApi()` + `app.UseOpenApiDevelopment(!builder.Environment.IsProduction())` to serve native `.NET 10` OpenAPI at `/openapi/v1.json` with Scalar UI. (Legacy `ConfigureSwagger` / `UseDevelopment` remain available during transition.)
+- Use `builder.ConfigureOpenApi()` + `app.UseOpenApiDevelopment(!builder.Environment.IsProduction())` to serve native `.NET 11` OpenAPI at `/openapi/v1.json` with Scalar UI. (Legacy `ConfigureSwagger` / `UseDevelopment` remain available during transition.)
 
 ### 4. `Result<T>` + `PagedResult<T>` + Safe Allow-Listed Filtering
 - `BaseController` now provides `ToActionResult(Result)` and `ToActionResult<T>(Result<T>)` mapping failures directly to RFC 9457 `ProblemDetails`.

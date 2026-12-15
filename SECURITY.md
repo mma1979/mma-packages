@@ -4,7 +4,8 @@
 
 | Version | Supported |
 | --- | --- |
-| 10.x | Yes |
+| 11.x | Yes |
+| 10.x | Security fixes only |
 | < 10.0 | No |
 
 ## Reporting a Vulnerability

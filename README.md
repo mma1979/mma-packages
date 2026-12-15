@@ -1,6 +1,6 @@
-# MMA .NET 10 Packages (`Mma.*`)
+# MMA .NET 11 Packages (`Mma.*`)
 
-Modular, clean-architecture NuGet packages targeting `.NET 10` (`10.0.0`) powering [mma-cli](https://github.com/mma1979/mma-cli) and [mma-cli-templates](https://github.com/mma1979/mma-cli-templates).
+Modular, clean-architecture NuGet packages targeting `.NET 11` (`11.0.x`) powering [mma-cli](https://github.com/mma1979/mma-cli) and [mma-cli-templates](https://github.com/mma1979/mma-cli-templates).
 
 ## Packages
 

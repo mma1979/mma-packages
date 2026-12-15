@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       package_version:
-        description: 'Optional NuGet package version override (e.g. 10.0.0)'
+        description: 'Optional NuGet package version override (e.g. 11.0.1)'
         required: false
         default: ''
 
@@ -25,10 +25,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET 10 SDK
+      - name: Setup .NET 11 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Determine package version
         id: version
@@ -97,10 +97,10 @@ jobs:
           name: mma-packages-nupkgs
           path: artifacts/nupkg
 
-      - name: Setup .NET 10 SDK
+      - name: Setup .NET 11 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: NuGet Login (Trusted Publishing)
         id: login

@@ -146,6 +146,7 @@ public class JwtAuthenticationMiddleware
 
         var path = context.Request.Path;
         return path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWithSegments("/openapi", StringComparison.OrdinalIgnoreCase)
             || path.StartsWithSegments("/scalar", StringComparison.OrdinalIgnoreCase)
             || path.StartsWithSegments("/api-docs", StringComparison.OrdinalIgnoreCase)
             || path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase)
