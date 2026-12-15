@@ -2,6 +2,13 @@
 
 All notable changes to `my-packages` (`Mma.*`) are documented in this file.
 
+## [11.2.0] - 2026-12-15
+
+### Added
+- `Mma.AI`: Added `Microsoft.Extensions.VectorData.Abstractions` `11.1.0`, `MmaVectorDocument`, and strict tenant-isolated `InMemoryVectorSearchStore` (`IMmaVectorSearchStore`) with `<IsTrimmable>true</IsTrimmable>`.
+- `Mma.Common`: Added `ITenantContext` / `AmbientTenantContext` (AsyncLocal-backed multi-tenancy) and host-agnostic `ICurrentUserProvider`.
+- Verified 43/43 Release NUnit 5 tests across all 16 packages.
+
 ## [11.1.0] - 2026-12-15
 
 ### Added
