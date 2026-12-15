@@ -24,6 +24,7 @@ public static class MmaAiServiceCollectionExtensions
         }
 
         services.TryAddScoped<IMmaAiService, MmaAiService>();
+        services.TryAddSingleton<IMmaVectorSearchStore, InMemoryVectorSearchStore>();
         return services;
     }
 

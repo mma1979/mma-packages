@@ -2,6 +2,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Mma.AI;
 using Mma.Common;
+using Mma.Common.Infrastructure;
 using NUnit.Framework;
 
 namespace Mma.Packages.Tests;
@@ -71,6 +72,38 @@ public class MmaAiTests
         var embedded = await ai.EmbedAsync("modern architecture");
         Assert.That(embedded.IsSuccess, Is.True);
         Assert.That(embedded.Value.ToArray(), Is.EqualTo(new[] { 0.1f, 0.2f, 0.3f }));
+    }
+
+    [Test]
+    public async Task VectorSearchStore_Enforces_Strict_Tenant_Isolation_And_Cosine_Ranking()
+    {
+        var store = new InMemoryVectorSearchStore();
+        await store.UpsertAsync(new MmaVectorDocument
+        {
+            Id = "doc-a1",
+            TenantId = "tenant-a",
+            Content = "Tenant A invoice policy",
+            Embedding = new float[] { 1f, 0f, 0f }
+        });
+        await store.UpsertAsync(new MmaVectorDocument
+        {
+            Id = "doc-b1",
+            TenantId = "tenant-b",
+            Content = "Tenant B secret roadmap",
+            Embedding = new float[] { 1f, 0f, 0f }
+        });
+
+        using (AmbientTenantContext.BeginScope("tenant-a"))
+        {
+            ITenantContext tenantCtx = new AmbientTenantContext();
+            Assert.That(tenantCtx.HasTenant, Is.True);
+            var hits = await store.SearchAsync(new float[] { 1f, 0f, 0f }, topK: 5, tenantId: tenantCtx.TenantId);
+            Assert.That(hits.Count, Is.EqualTo(1));
+            Assert.That(hits[0].Document.Id, Is.EqualTo("doc-a1"));
+            Assert.That(hits[0].Score, Is.EqualTo(1.0).Within(1e-6));
+        }
+
+        Assert.That(new AmbientTenantContext().TenantId, Is.Null);
     }
 
     private sealed class FakeChatClient(string reply) : IChatClient
