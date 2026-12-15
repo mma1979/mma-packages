@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Mma.AI\Mma.AI.csproj" />
     <ProjectReference Include="..\..\src\Mma.AspNetCore\Mma.AspNetCore.csproj" />
     <ProjectReference Include="..\..\src\Mma.Blazor\Mma.Blazor.csproj" />
     <ProjectReference Include="..\..\src\Mma.Caching\Mma.Caching.csproj" />

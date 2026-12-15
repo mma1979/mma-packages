@@ -11,6 +11,7 @@
     <Project Path="src/Mma.Storage.Minio/Mma.Storage.Minio.csproj" />
     <Project Path="src/Mma.Payments.Stripe/Mma.Payments.Stripe.csproj" />
     <Project Path="src/Mma.RestClient/Mma.RestClient.csproj" />
+    <Project Path="src/Mma.AI/Mma.AI.csproj" />
     <Project Path="src/Mma.ML/Mma.ML.csproj" />
     <Project Path="src/Mma.Services/Mma.Services.csproj" />
     <Project Path="src/Mma.AspNetCore/Mma.AspNetCore.csproj" />

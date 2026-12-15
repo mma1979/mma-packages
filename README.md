@@ -17,7 +17,8 @@ Modular, clean-architecture NuGet packages targeting `.NET 11` (`11.0.x`) poweri
 | `Mma.Storage.Minio` | MinIO object storage & `AttachmentsService` |
 | `Mma.Payments.Stripe` | `StripePaymentService` & Stripe DTO models |
 | `Mma.RestClient` | `RestHelper` & `AppSettingsHelper` |
-| `Mma.ML` | Isolated ML.NET n-gram text helper (`MLHelper`) |
+| `Mma.AI` | Provider-agnostic AI/LLM, structured JSON outputs, embeddings, and OpenTelemetry GenAI (`Microsoft.Extensions.AI`) |
+| `Mma.ML` | *(Obsolete)* Legacy ML.NET n-gram text helper (`MLHelper`) — prefer `Mma.AI` |
 | `Mma.Services` | Identity/RBAC, Permissions, JWE tokens, Notifications, Localization (`AddMmaApplicationServices`) |
 | `Mma.AspNetCore` | Middlewares, filters, attributes, SignalR hubs, startup extensions, and opt-in v1 API controllers (`AddMmaApiControllers`) |
 | `Mma.Blazor` | Blazor/MVC localization components, FluentValidation integration, `NavigationManagerExtensions` |

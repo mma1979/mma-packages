@@ -1,5 +1,6 @@
 namespace Mma.ML
 {
+    [Obsolete("Use Mma.AI (Microsoft.Extensions.AI) for modern AI/LLM and embedding workloads.")]
     public static class MLHelper
     {
         public static HashSet<string> NgramTokens(string text, int ngram)

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Mma.AI</PackageId>
+    <Description>Provider-agnostic AI/LLM, structured JSON output, embeddings, and OpenTelemetry GenAI pipeline built on Microsoft.Extensions.AI for MMA solutions.</Description>
+    <PackageTags>mma;ai;llm;microsoft-extensions-ai;embeddings;structured-output;opentelemetry</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mma.Common\Mma.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+  </ItemGroup>
+</Project>

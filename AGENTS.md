@@ -1,12 +1,12 @@
 # My Packages (`Mma.*`) — Agent Operating Guide
 
-This repository contains the 15 packable `.NET 11` foundation NuGet libraries (`Mma.*`) consumed by `mma-cli-templates` solutions (`Mma.slnx`, central package management via `Directory.Packages.props`).
+This repository contains the 16 packable `.NET 11` foundation NuGet libraries (`Mma.*`) consumed by `mma-cli-templates` solutions (`Mma.slnx`, central package management via `Directory.Packages.props`).
 
 ## Package Layers
 
 - **Primitives & Domain:** `Mma.Common` → `Mma.Core`
 - **Mapping (Dual Parity):** `Mma.Mapping.AutoMapper`, `Mma.Mapping.Mapster` (both implement `Mma.Common.Infrastructure.IObjectMapper`)
-- **Data & Infra:** `Mma.EntityFramework`, `Mma.Caching`, `Mma.RestClient`, `Mma.Email`, `Mma.Sms`, `Mma.Storage.Minio`, `Mma.Payments.Stripe`, `Mma.ML`
+- **Data & Infra:** `Mma.EntityFramework`, `Mma.Caching`, `Mma.RestClient`, `Mma.Email`, `Mma.Sms`, `Mma.Storage.Minio`, `Mma.Payments.Stripe`, `Mma.AI` (`Microsoft.Extensions.AI`), `Mma.ML` (legacy)
 - **Application & Hosting:** `Mma.Services` → `Mma.AspNetCore`, `Mma.Blazor`
 - **Tests:** `tests/Mma.Packages.Tests` (NUnit 5)
 

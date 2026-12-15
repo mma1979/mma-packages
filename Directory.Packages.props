@@ -24,6 +24,7 @@
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
 
     <!-- Extensions & Caching -->
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.1" />
