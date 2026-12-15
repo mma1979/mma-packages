@@ -2,9 +2,9 @@ name: Build, Test, and Publish MMA Packages
 
 on:
   pull_request:
-    branches: [ main ]
+    branches: [ main, v11 ]
   push:
-    branches: [ main ]
+    branches: [ main, v11 ]
     tags:
       - 'v*'
   workflow_dispatch:
