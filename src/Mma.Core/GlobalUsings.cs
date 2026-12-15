@@ -2,7 +2,6 @@ global using FluentValidation;
 global using ValidationResult = FluentValidation.Results.ValidationResult;
 global using Newtonsoft.Json;
 
-global using Microsoft.AspNetCore.Http;
 global using Microsoft.AspNetCore.Identity;
 
 global using Mma.Common;

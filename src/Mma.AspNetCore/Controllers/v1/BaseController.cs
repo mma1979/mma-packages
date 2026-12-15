@@ -50,6 +50,52 @@ namespace Mma.AspNetCore.Controllers.v1
             return result;
         }
 
+        protected IActionResult ToActionResult(Result result)
+        {
+            if (result.IsSuccess)
+            {
+                return NoContent();
+            }
+
+            return ToProblemResult(result.Error);
+        }
+
+        protected IActionResult ToActionResult<T>(Result<T> result)
+        {
+            if (result.IsSuccess)
+            {
+                return Ok(result.Value);
+            }
+
+            return ToProblemResult(result.Error);
+        }
+
+        private ObjectResult ToProblemResult(Error error)
+        {
+            var statusCode = error.Type switch
+            {
+                ErrorType.Validation => StatusCodes.Status400BadRequest,
+                ErrorType.Problem => StatusCodes.Status400BadRequest,
+                ErrorType.NotFound => StatusCodes.Status404NotFound,
+                ErrorType.Conflict => StatusCodes.Status409Conflict,
+                _ => StatusCodes.Status500InternalServerError
+            };
+
+            var problem = new ProblemDetails
+            {
+                Status = statusCode,
+                Title = error.Code,
+                Detail = error.Description
+            };
+
+            if (error is ValidationError validationError)
+            {
+                problem.Extensions["errors"] = validationError.Errors;
+            }
+
+            return new ObjectResult(problem) { StatusCode = statusCode };
+        }
+
         protected IActionResult RequestCanceled()
         {
 

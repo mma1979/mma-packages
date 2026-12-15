@@ -2,15 +2,35 @@ namespace Mma.AspNetCore.Infrastructure.Extensions;
 
 public static class WebApplicationExtensions
 {
-    public static IApplicationBuilder UseDevelopment(this IApplicationBuilder app, bool isNotProduction)
+    public static WebApplication UseOpenApiDevelopment(this WebApplication app, bool isNotProduction, string documentName = "v1")
     {
         if (isNotProduction)
         {
             app.UseDeveloperExceptionPage();
-            app.UseSwagger();
+            app.MapOpenApi();
             app.UseScalar(c =>
             {
-                c.UseSpecUrl("/swagger/v1/swagger.json");
+                c.UseSpecUrl($"/openapi/{documentName}.json");
+                c.RoutePrefix = string.Empty;
+                c.UseTheme(Theme.BluePlanet);
+            });
+        }
+        return app;
+    }
+
+    public static IApplicationBuilder UseDevelopment(this IApplicationBuilder app, bool isNotProduction)
+    {
+        if (isNotProduction)
+        {
+            if (app is WebApplication webApp)
+            {
+                return webApp.UseOpenApiDevelopment(isNotProduction);
+            }
+
+            app.UseDeveloperExceptionPage();
+            app.UseScalar(c =>
+            {
+                c.UseSpecUrl("/openapi/v1.json");
                 c.RoutePrefix = string.Empty;
                 c.UseTheme(Theme.BluePlanet);
             });

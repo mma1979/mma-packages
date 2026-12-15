@@ -62,10 +62,11 @@ public static class WebApplicationBuilderExtensions
     {
         return services.AddControllers()
             .AddApplicationPart(typeof(BaseController).Assembly)
-            .AddNewtonsoftJson(options =>
+            .AddJsonOptions(options =>
             {
-                options.SerializerSettings.ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver();
-                options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore;
+                options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+                options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+                options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
             });
     }
 
@@ -183,22 +184,12 @@ public static class WebApplicationBuilderExtensions
         return builder;
     }
 
-    public static WebApplicationBuilder ConfigureSwagger(this WebApplicationBuilder builder, string apiTitle = "Mma.AppApi")
-    {
-        builder.Services.AddSwaggerGen(c =>
-        {
-            c.SwaggerDoc("v1", new OpenApiInfo { Title = apiTitle, Version = "v1" });
-            c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-            {
-                Name = "Authorization",
-                Type = SecuritySchemeType.ApiKey,
-                Scheme = "Bearer",
-                BearerFormat = "JWT",
-                In = ParameterLocation.Header,
-                Description = "JWT Authorization header using the Bearer scheme."
-            });
-        });
+    public static WebApplicationBuilder ConfigureSwagger(this WebApplicationBuilder builder, string apiTitle = "Mma.AppApi") =>
+        builder.ConfigureOpenApi("v1");
 
+    public static WebApplicationBuilder ConfigureOpenApi(this WebApplicationBuilder builder, string documentName = "v1")
+    {
+        builder.Services.AddOpenApi(documentName);
         return builder;
     }
 

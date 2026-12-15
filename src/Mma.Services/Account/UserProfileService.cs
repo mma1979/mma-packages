@@ -214,7 +214,12 @@ public class UserProfileService : IDisposable
 
 
             await EnsureProfileBucketAsync();
-            var pictureFile = await _minioService.UploadProfileImage(userId, new() { File = picture });
+            var payload = new FileUploadPayload(
+                picture.FileName,
+                picture.ContentType,
+                picture.Length,
+                picture.OpenReadStream);
+            var pictureFile = await _minioService.UploadProfileImage(userId, new() { File = payload });
 
 
             var fileExt = Path.GetExtension(picture.FileName).TrimStart('.');

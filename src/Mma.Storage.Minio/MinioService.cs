@@ -10,20 +10,15 @@ public class MinioService
         "jpg", "jpeg", "png", "gif", "webp"
     };
 
-    private readonly ApplicationDbContext _dbContext;
-    private readonly AuthenticationDbContext _authContext;
     private readonly ILogger<MinioService> _logger;
     private readonly IConfiguration _configuration;
     private readonly IMinioClient _minioClient;
     private string _bucketName;
 
-    public MinioService(ApplicationDbContext dbContext, IConfiguration configuration, ILogger<MinioService> logger,
-        AuthenticationDbContext authContext)
+    public MinioService(IConfiguration configuration, ILogger<MinioService> logger)
     {
-        _dbContext = dbContext;
         _configuration = configuration;
         _logger = logger;
-        _authContext = authContext;
 
         var minioConfig = configuration.GetSection("MinioSettings");
         _bucketName = minioConfig["BucketName"]!;
