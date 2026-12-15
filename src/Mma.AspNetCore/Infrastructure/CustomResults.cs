@@ -1,5 +1,8 @@
 namespace Mma.AspNetCore.Infrastructure;
 
+/// <summary>
+/// Maps failed <see cref="Result"/> instances to RFC 9457 ProblemDetails HTTP responses.
+/// </summary>
 public class CustomResults
 {
     public static IResult Problem(Result result)
@@ -23,6 +26,9 @@ public class CustomResults
                 ErrorType.Problem => error.Code,
                 ErrorType.NotFound => error.Code,
                 ErrorType.Conflict => error.Code,
+                ErrorType.Unauthorized => error.Code,
+                ErrorType.Forbidden => error.Code,
+                ErrorType.TooManyRequests => error.Code,
                 _ => "Server failure"
             };
 
@@ -33,17 +39,23 @@ public class CustomResults
                 ErrorType.Problem => error.Description,
                 ErrorType.NotFound => error.Description,
                 ErrorType.Conflict => error.Description,
+                ErrorType.Unauthorized => error.Description,
+                ErrorType.Forbidden => error.Description,
+                ErrorType.TooManyRequests => error.Description,
                 _ => "An unexpected error occurred"
             };
 
         static string GetType(ErrorType errorType) =>
             errorType switch
             {
-                ErrorType.Validation => "https://tools.ietf.org/html/rfc7231#section-6.5.1",
-                ErrorType.Problem => "https://tools.ietf.org/html/rfc7231#section-6.5.1",
-                ErrorType.NotFound => "https://tools.ietf.org/html/rfc7231#section-6.5.4",
-                ErrorType.Conflict => "https://tools.ietf.org/html/rfc7231#section-6.5.8",
-                _ => "https://tools.ietf.org/html/rfc7231#section-6.6.1"
+                ErrorType.Validation => "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.1",
+                ErrorType.Problem => "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.1",
+                ErrorType.Unauthorized => "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.2",
+                ErrorType.Forbidden => "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.4",
+                ErrorType.NotFound => "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.5",
+                ErrorType.Conflict => "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.10",
+                ErrorType.TooManyRequests => "https://datatracker.ietf.org/doc/html/rfc6585#section-4",
+                _ => "https://datatracker.ietf.org/doc/html/rfc9110#section-15.6.1"
             };
 
         static int GetStatusCode(ErrorType errorType) =>
@@ -51,8 +63,11 @@ public class CustomResults
             {
                 ErrorType.Validation => StatusCodes.Status400BadRequest,
                 ErrorType.Problem => StatusCodes.Status400BadRequest,
+                ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
+                ErrorType.Forbidden => StatusCodes.Status403Forbidden,
                 ErrorType.NotFound => StatusCodes.Status404NotFound,
                 ErrorType.Conflict => StatusCodes.Status409Conflict,
+                ErrorType.TooManyRequests => StatusCodes.Status429TooManyRequests,
                 _ => StatusCodes.Status500InternalServerError
             };
 

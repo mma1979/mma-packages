@@ -1,41 +1,43 @@
-using System.Buffers.Text;
 using System.Net.Security;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.Json;
 
 namespace Mma.RestClient
 {
+    /// <summary>
+    /// Asynchronous HTTP client helper for invoking external REST APIs with System.Text.Json deserialization.
+    /// </summary>
     public class RestHelper
     {
+        private static readonly JsonSerializerOptions SerializerOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
         public string BaseUrl { get; set; }
         public string Token { get; set; }
 
-
-        public Task<T> APICaller<T>(string resource, Method method, object body,
+        public async Task<T> APICaller<T>(string resource, Method method, object body,
                                 List<Tuple<string, object>> urlSegments = null,
                                 List<Tuple<string, object>> parameters = null,
                                 List<Tuple<string, string>> headers = null,
                                 List<string> files = null,
                                 X509Certificate2 certificate = null)
         {
-
-            RestSharp.RestClient client;
-            if (certificate != null)
-            {
-                var options = new RestClientOptions(BaseUrl)
+            RestClientOptions options = certificate != null
+                ? new RestClientOptions(BaseUrl)
                 {
                     ClientCertificates = new X509CertificateCollection { certificate },
                     RemoteCertificateValidationCallback = (sender, cert, chain, sslPolicyErrors) => sslPolicyErrors == SslPolicyErrors.None
-                };
-                client = new RestSharp.RestClient(options);
-            }
-            else
+                }
+                : new RestClientOptions(BaseUrl);
+
+            using var client = new RestSharp.RestClient(options);
+
+            var request = new RestRequest(resource, method)
             {
-                client = new RestSharp.RestClient(BaseUrl);
-            }
-
-
-            var request = new RestRequest(resource, method);
-            request.Timeout = TimeSpan.FromMinutes(1);
+                Timeout = TimeSpan.FromMinutes(1)
+            };
 
             if (!string.IsNullOrEmpty(Token))
             {
@@ -44,12 +46,12 @@ namespace Mma.RestClient
 
             if (parameters != null && parameters.Any())
             {
-                parameters.ForEach(p => request.AddParameter(p.Item1, p.Item2.ToString()));
+                parameters.ForEach(p => request.AddParameter(p.Item1, p.Item2?.ToString()));
             }
 
             if (urlSegments != null && urlSegments.Any())
             {
-                urlSegments.ForEach(s => request.AddUrlSegment(s.Item1, s.Item2.ToString()));
+                urlSegments.ForEach(s => request.AddUrlSegment(s.Item1, s.Item2?.ToString()));
             }
 
             if (headers != null && headers.Any())
@@ -67,21 +69,23 @@ namespace Mma.RestClient
                 request.RequestFormat = DataFormat.Json;
                 request.AddJsonBody(body);
             }
-            var response = client.Execute<T>(request);
 
+            var response = await client.ExecuteAsync<T>(request).ConfigureAwait(false);
 
             if (response.StatusCode != HttpStatusCode.OK &&
                     response.StatusCode != HttpStatusCode.BadRequest)
             {
-                string message = $"Error retrieving response from {method}: {BaseUrl}{resource} -- {JsonConvert.SerializeObject(body)}.  Check inner details for more info. -- {response.ErrorException?.Message}";
-
-
-                var exception = new Exception(message, response.ErrorException);
-                throw exception;
+                // Never serialize raw request body into exception messages (may contain credentials/PII).
+                string message = $"Error retrieving response from {method}: {BaseUrl}{resource} (HTTP {(int)response.StatusCode}). {response.ErrorException?.Message}";
+                throw new HttpRequestException(message, response.ErrorException, response.StatusCode);
             }
 
-            var result = JsonConvert.DeserializeObject<T>(response.Content);
-            return Task.FromResult(result);
+            if (string.IsNullOrWhiteSpace(response.Content))
+            {
+                return default;
+            }
+
+            return JsonSerializer.Deserialize<T>(response.Content, SerializerOptions);
         }
 
         public async Task<T> Delete<T>(string resource, object body = null,

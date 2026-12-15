@@ -8,7 +8,6 @@ global using Microsoft.Extensions.Logging;
 global using Mma.Common;
 global using Mma.Common.Helpers;
 
-global using Newtonsoft.Json;
 global using StackExchange.Redis;
 global using Redis = StackExchange.Redis;
 

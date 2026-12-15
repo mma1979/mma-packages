@@ -1,5 +1,8 @@
 namespace Mma.Common;
 
+/// <summary>
+/// Structured domain or application error mapped to RFC 9457 ProblemDetails by Mma.AspNetCore.
+/// </summary>
 public record Error
 {
     public static readonly Error None = new(string.Empty, string.Empty, ErrorType.Failure);
@@ -32,4 +35,13 @@ public record Error
 
     public static Error Conflict(string code, string description) =>
         new(code, description, ErrorType.Conflict);
+
+    public static Error Unauthorized(string code, string description) =>
+        new(code, description, ErrorType.Unauthorized);
+
+    public static Error Forbidden(string code, string description) =>
+        new(code, description, ErrorType.Forbidden);
+
+    public static Error TooManyRequests(string code, string description) =>
+        new(code, description, ErrorType.TooManyRequests);
 }

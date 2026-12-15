@@ -1,8 +1,7 @@
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Newtonsoft.Json;
+using System.Text.Json;
 
 namespace Mma.Caching
 {
@@ -30,7 +29,7 @@ namespace Mma.Caching
 
             if (value != null)
             {
-                return JsonConvert.DeserializeObject<T>(value);
+                return JsonSerializer.Deserialize<T>(value);
             }
 
             return default;
@@ -48,7 +47,7 @@ namespace Mma.Caching
                 SlidingExpiration = TimeSpan.FromMinutes(10)
             };
 
-            _cache.SetString(key, JsonConvert.SerializeObject(value), options);
+            _cache.SetString(key, JsonSerializer.Serialize(value), options);
 
             return value;
         }
@@ -65,7 +64,7 @@ namespace Mma.Caching
                 SlidingExpiration = TimeSpan.FromMinutes(10)
             };
 
-            _cache.SetString(key, JsonConvert.SerializeObject(value), options);
+            _cache.SetString(key, JsonSerializer.Serialize(value), options);
 
             return value;
         }

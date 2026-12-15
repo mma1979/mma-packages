@@ -97,7 +97,7 @@ namespace Mma.Caching
 
     public static class MemoryChacheExtensions
     {
-        public static IServiceCollection AddMemoryCacheService(this IServiceCollection serviceCollection, Action<ICacheService> optionsAction = null, ServiceLifetime contextLifetime = ServiceLifetime.Scoped, ServiceLifetime optionsLifetime = ServiceLifetime.Scoped)
+        public static IServiceCollection AddMemoryCacheService(this IServiceCollection serviceCollection, Action<ICacheService> optionsAction = null, ServiceLifetime contextLifetime = ServiceLifetime.Singleton, ServiceLifetime optionsLifetime = ServiceLifetime.Singleton)
         {
             serviceCollection.AddMemoryCache();
 

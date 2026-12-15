@@ -1,5 +1,8 @@
 namespace Mma.Common.Infrastructure;
 
+/// <summary>
+/// Represents the outcome of an operation without throwing exceptions for expected domain failures.
+/// </summary>
 public class Result
 {
     public Result(bool isSuccess, Error error)

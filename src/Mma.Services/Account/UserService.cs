@@ -7,7 +7,6 @@ using Mma.Core.Models;
 using Mma.Core.Models.Account;
 using Mma.Core.Models.Identity.AppUser;
 using Mma.EntityFramework;
-using System.Linq.Dynamic.Core;
 
 namespace Mma.Services.Account;
 

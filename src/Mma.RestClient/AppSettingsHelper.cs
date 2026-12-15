@@ -31,8 +31,8 @@ namespace Mma.RestClient
         {
             var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production";
             var builder = new ConfigurationBuilder()
-                .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-                   .AddJsonFile($"appsettings.{env}.json", optional: true, reloadOnChange: true);
+                .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
+                .AddJsonFile($"appsettings.{env}.json", optional: true, reloadOnChange: false);
 
             var Configuration = builder.Build();
 
@@ -83,14 +83,16 @@ namespace Mma.RestClient
     {
         public static IServiceCollection AddSysSettingsHelper(this IServiceCollection serviceCollection, Action<AppSettingsHelper> optionsAction = null, ServiceLifetime contextLifetime = ServiceLifetime.Scoped, ServiceLifetime optionsLifetime = ServiceLifetime.Scoped)
         {
-
-            var instance = new AppSettingsHelper();
-            if (optionsAction != null)
-                optionsAction(instance);
             serviceCollection.TryAdd(
-                new ServiceDescriptor(typeof(AppSettingsHelper),
-                provider => instance,
-                optionsLifetime));
+                new ServiceDescriptor(
+                    typeof(AppSettingsHelper),
+                    provider =>
+                    {
+                        var instance = new AppSettingsHelper();
+                        optionsAction?.Invoke(instance);
+                        return instance;
+                    },
+                    optionsLifetime));
 
             return serviceCollection;
         }
